@@ -1,0 +1,213 @@
+[blackbox] 1/184 algorithm/2: ok
+[blackbox] 2/184 algorithm/1: ok
+[blackbox] 3/184 algorithm/3: ok
+[blackbox] 4/184 algorithm/4: ok
+[blackbox] 5/184 algorithm/5: ok
+[blackbox] 6/184 algorithm/6: ok
+[blackbox] 7/184 algorithm/7: ok
+[blackbox] 8/184 algorithm/10: ok
+[blackbox] 9/184 algorithm/8: ok
+[blackbox] 10/184 algorithm/11: ok
+[blackbox] 11/184 algorithm/14: ok
+[blackbox] 12/184 algorithm/13: ok
+[blackbox] 13/184 algorithm/15: ok
+[blackbox] 14/184 algorithm/16: ok
+[blackbox] 15/184 algorithm/17: ok
+[blackbox] 16/184 algorithm/9: ok
+[blackbox] 17/184 algorithm/18: ok
+[blackbox] 18/184 algorithm/19: ok
+[blackbox] 19/184 algorithm/20: ok
+[blackbox] 20/184 algorithm/21: ok
+[blackbox] 21/184 algorithm/12: ok
+[blackbox] 22/184 algorithm/22: ok
+[blackbox] 23/184 algorithm/23: ok
+[blackbox] 24/184 algorithm/24: ok
+[blackbox] 25/184 algorithm/25: ok
+[blackbox] 26/184 algorithm/26: ok
+[blackbox] 27/184 algorithm/27: ok
+[blackbox] 28/184 algorithm/30: ok
+[blackbox] 29/184 algorithm/28: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 2s
+[blackbox] 30/184 algorithm/29: ok
+[blackbox] 31/184 algorithm/32: ok
+[blackbox] 32/184 algorithm/34: ok
+[blackbox] 33/184 algorithm/31: ok
+[blackbox] 34/184 algorithm/33: ok
+[blackbox] 35/184 algorithm/36: ok
+[blackbox] 36/184 algorithm/37: ok
+[blackbox] 37/184 algorithm/38: ok
+[blackbox] 38/184 algorithm/35: ok
+[blackbox] 39/184 algorithm/42: ok
+[blackbox] 40/184 algorithm/41: ok
+[blackbox] 41/184 algorithm/44: ok
+[blackbox] 42/184 algorithm/43: ok
+[blackbox] 43/184 algorithm/39: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] 44/184 algorithm/46: ok
+[blackbox] 45/184 algorithm/40: ok
+[blackbox] 46/184 algorithm/48: ok
+[blackbox] 47/184 algorithm/47: ok
+[blackbox] 48/184 algorithm/51: ok
+[blackbox] 49/184 algorithm/49: ok
+[blackbox] 50/184 algorithm/50: ok
+[blackbox] 51/184 algorithm/45: ok
+[blackbox] 52/184 algorithm/53: ok
+[blackbox] 53/184 algorithm/54: ok
+[blackbox] 54/184 algorithm/58: ok
+[blackbox] 55/184 algorithm/55: ok
+[blackbox] 56/184 algorithm/57: ok
+[blackbox] 57/184 algorithm/56: ok
+[blackbox] 58/184 algorithm/59: ok
+[blackbox] 59/184 algorithm/60: ok
+[blackbox] 60/184 algorithm/52: ok
+[blackbox] 61/184 algorithm/62: ok
+[blackbox] 62/184 algorithm/61: ok
+[blackbox] 63/184 algorithm/65: ok
+[blackbox] 64/184 algorithm/64: ok
+[blackbox] 65/184 algorithm/63: ok
+[blackbox] 66/184 algorithm/68: ok
+[blackbox] 67/184 algorithm/67: ok
+[blackbox] 68/184 algorithm/70: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 2s
+[blackbox] 69/184 algorithm/71: ok
+[blackbox] 70/184 algorithm/66: ok
+[blackbox] 71/184 algorithm/73: ok
+[blackbox] 72/184 algorithm/75: ok
+[blackbox] 73/184 algorithm/72: ok
+[blackbox] 74/184 algorithm/69: ok
+[blackbox] 75/184 algorithm/76: ok
+[blackbox] 76/184 algorithm/77: ok
+[blackbox] 77/184 algorithm/78: ok
+[blackbox] 78/184 algorithm/74: ok
+[blackbox] 79/184 algorithm/79: ok
+[blackbox] 80/184 algorithm/80: ok
+[blackbox] 81/184 algorithm/81: ok
+[blackbox] 82/184 algorithm/82: ok
+[blackbox] 83/184 algorithm/83: ok
+[blackbox] 84/184 algorithm/84: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] 85/184 algorithm/89: ok
+[blackbox] 86/184 algorithm/85: ok
+[blackbox] 87/184 algorithm/88: ok
+[blackbox] 88/184 algorithm/87: ok
+[blackbox] 89/184 algorithm/86: ok
+[blackbox] 90/184 algorithm/90: ok
+[blackbox] 91/184 algorithm/95: ok
+[blackbox] 92/184 algorithm/93: ok
+[blackbox] 93/184 algorithm/92: ok
+[blackbox] 94/184 algorithm/94: ok
+[blackbox] 95/184 algorithm/91: ok
+[blackbox] 96/184 algorithm/96: ok
+[blackbox] 97/184 algorithm/97: ok
+[blackbox] 98/184 algorithm/100: ok
+[blackbox] 99/184 algorithm/99: ok
+[blackbox] 100/184 algorithm/101: ok
+[blackbox] 101/184 algorithm/98: ok
+[blackbox] 102/184 algorithm/106: ok
+[blackbox] 103/184 algorithm/105: ok
+[blackbox] 104/184 algorithm/102: ok
+[blackbox] 105/184 algorithm/107: ok
+[blackbox] 106/184 algorithm/104: ok
+[blackbox] 107/184 algorithm/103: ok
+[blackbox] 108/184 algorithm/112: ok
+[blackbox] 109/184 algorithm/108: ok
+[blackbox] 110/184 algorithm/109: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] 111/184 algorithm/113: ok
+[blackbox] 112/184 algorithm/115: ok
+[blackbox] 113/184 algorithm/111: ok
+[blackbox] 114/184 algorithm/110: ok
+[blackbox] 115/184 algorithm/114: ok
+[blackbox] 116/184 algorithm/116: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] Gemini busy or unreachable, retry 2/7 in 4s
+[blackbox] 117/184 algorithm/119: ok
+[blackbox] 118/184 algorithm/117: ok
+[blackbox] 119/184 algorithm/118: ok
+[blackbox] 120/184 algorithm/120: ok
+[blackbox] 121/184 algorithm/124: ok
+[blackbox] 122/184 algorithm/121: ok
+[blackbox] 123/184 algorithm/122: ok
+[blackbox] 124/184 algorithm/125: ok
+[blackbox] 125/184 algorithm/126: ok
+[blackbox] 126/184 algorithm/123: ok
+[blackbox] 127/184 hand/1: ok
+[blackbox] 128/184 hand/6: ok
+[blackbox] 129/184 hand/5: ok
+[blackbox] 130/184 hand/4: ok
+[blackbox] 131/184 hand/3: ok
+[blackbox] 132/184 hand/2: ok
+[blackbox] 133/184 hand/7: ok
+[blackbox] 134/184 hand/8: ok
+[blackbox] 135/184 hand/9: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 2s
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] 136/184 hand/10: ok
+[blackbox] 137/184 hand/13: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] 138/184 hand/12: ok
+[blackbox] 139/184 hand/14: ok
+[blackbox] 140/184 hand/15: ok
+[blackbox] 141/184 hand/17: ok
+[blackbox] 142/184 hand/18: ok
+[blackbox] 143/184 hand/11: ok
+[blackbox] 144/184 hand/16: ok
+[blackbox] Gemini busy or unreachable, retry 1/7 in 2s
+[blackbox] Gemini busy or unreachable, retry 1/7 in 3s
+[blackbox] Gemini busy or unreachable, retry 2/7 in 4s
+[blackbox] Gemini busy or unreachable, retry 2/7 in 4s
+[blackbox] Gemini busy or unreachable, retry 3/7 in 8s
+[blackbox] Gemini busy or unreachable, retry 3/7 in 8s
+[blackbox] 145/184 hand/19: ok
+[blackbox] Gemini busy or unreachable, retry 4/7 in 16s
+[blackbox] Gemini busy or unreachable, retry 4/7 in 17s
+[blackbox] 146/184 hand/24: ok
+[blackbox] 147/184 hand/21: ok
+[blackbox] Gemini busy or unreachable, retry 5/7 in 33s
+[blackbox] 148/184 hand/25: ok
+[blackbox] 149/184 hand/26: ok
+[blackbox] 150/184 hand/23: ok
+[blackbox] 151/184 hand/27: ok
+[blackbox] 152/184 hand/22: ok
+[blackbox] 153/184 hand/29: ok
+[blackbox] 154/184 hand/20: ok
+[blackbox] 155/184 hand/31: ok
+[blackbox] 156/184 hand/28: ok
+[blackbox] 157/184 hand/32: ok
+[blackbox] 158/184 hand/30: ok
+[blackbox] 159/184 hand/33: ok
+[blackbox] 160/184 hand/34: ok
+[blackbox] 161/184 hand/36: ok
+[blackbox] 162/184 hand/35: ok
+[blackbox] 163/184 hand/37: ok
+[blackbox] 164/184 hand/39: ok
+[blackbox] 165/184 hand/38: ok
+[blackbox] 166/184 hand/40: ok
+[blackbox] 167/184 hand/43: ok
+[blackbox] 168/184 hand/42: ok
+[blackbox] 169/184 hand/41: ok
+[blackbox] 170/184 hand/45: ok
+[blackbox] 171/184 hand/44: ok
+[blackbox] 172/184 hand/48: ok
+[blackbox] 173/184 hand/47: ok
+[blackbox] 174/184 hand/49: ok
+[blackbox] 175/184 hand/51: ok
+[blackbox] 176/184 hand/46: ok
+[blackbox] 177/184 hand/50: ok
+[blackbox] 178/184 hand/52: ok
+[blackbox] 179/184 hand/57: ok
+[blackbox] 180/184 hand/55: ok
+[blackbox] 181/184 hand/54: ok
+[blackbox] 182/184 hand/58: ok
+[blackbox] 183/184 hand/56: ok
+[blackbox] 184/184 hand/53: ok
+184 runs, about 1,746,367 input and 1,472,000 output tokens
+                           n    agent_acc     step_acc    joint_acc    step_top3 step_within1 step_within3      triaged
+blackbox                 184        61.96        38.59        38.04        55.43        51.09        67.39           26
+random                   184         41.3        10.87        10.87        36.96        23.91        51.09           26
+first_step               184        43.48        11.41        11.41        44.02        29.89        48.91           26
+last_step                184        49.46         7.07         7.07        26.63        14.13        29.89           26
+busiest_agent            184        46.74        13.59        13.59         37.5        29.35         50.0           26
+attributions -> out\blackbox-all\attributions.jsonl
+report -> out\blackbox-all\report.html
+exit 0

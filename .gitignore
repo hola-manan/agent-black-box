@@ -1,0 +1,9 @@
+# secrets
+.env
+
+# caches and generated data
+.cache/
+__pycache__/
+.pytest_cache/
+data/
+ext/

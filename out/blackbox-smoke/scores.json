@@ -1,0 +1,67 @@
+{
+  "blackbox": {
+    "n": 1,
+    "agent_acc": 100.0,
+    "step_acc": 100.0,
+    "joint_acc": 100.0,
+    "step_top1": 100.0,
+    "step_top3": 100.0,
+    "step_top5": 100.0,
+    "step_within1": 100.0,
+    "step_within3": 100.0,
+    "no_prediction": 0,
+    "triaged": 0
+  },
+  "random": {
+    "n": 1,
+    "agent_acc": 0.0,
+    "step_acc": 0.0,
+    "joint_acc": 0.0,
+    "step_top1": 0.0,
+    "step_top3": 0.0,
+    "step_top5": 0.0,
+    "step_within1": 0.0,
+    "step_within3": 0.0,
+    "no_prediction": 0,
+    "triaged": 0
+  },
+  "first_step": {
+    "n": 1,
+    "agent_acc": 0.0,
+    "step_acc": 0.0,
+    "joint_acc": 0.0,
+    "step_top1": 0.0,
+    "step_top3": 0.0,
+    "step_top5": 0.0,
+    "step_within1": 0.0,
+    "step_within3": 0.0,
+    "no_prediction": 0,
+    "triaged": 0
+  },
+  "last_step": {
+    "n": 1,
+    "agent_acc": 0.0,
+    "step_acc": 0.0,
+    "joint_acc": 0.0,
+    "step_top1": 0.0,
+    "step_top3": 0.0,
+    "step_top5": 100.0,
+    "step_within1": 0.0,
+    "step_within3": 100.0,
+    "no_prediction": 0,
+    "triaged": 0
+  },
+  "busiest_agent": {
+    "n": 1,
+    "agent_acc": 0.0,
+    "step_acc": 0.0,
+    "joint_acc": 0.0,
+    "step_top1": 0.0,
+    "step_top3": 0.0,
+    "step_top5": 0.0,
+    "step_within1": 0.0,
+    "step_within3": 0.0,
+    "no_prediction": 0,
+    "triaged": 0
+  }
+}

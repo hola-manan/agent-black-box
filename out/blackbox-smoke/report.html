@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Black Box</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a summary band, then a two-pane recorder: runs on the left, the selected run's verdict, decisions and trace on the right. */
+:root {
+  --bg: #f6f4f1; --surface: #ffffff; --sunken: #efece8; --fg: #1d1915; --muted: #685f56; --line: #e1dbd4;
+  --accent: #b93d0b; --accent-fill: #ff5a1f; --accent-soft: #fde8dd; --on-accent: #ffffff;
+  --good: #166534; --good-soft: #dcf5e3; --bad: #a51d1d; --bad-soft: #fbe3e1; --mark: #ffd9c2;
+  --a1: #1f5fa8; --a2: #0f766e; --a3: #7c3aed; --a4: #9a5b00; --a5: #be185d; --a6: #475569;
+  --font-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14120f; --surface: #1c1916; --sunken: #110f0d; --fg: #efeae4; --muted: #a79d93; --line: #332e29;
+    --accent: #ff8c55; --accent-fill: #ff5a1f; --accent-soft: #3b2014; --on-accent: #ffffff;
+    --good: #6ee7a0; --good-soft: #13301f; --bad: #fb8a84; --bad-soft: #3b1817; --mark: #5a2a12;
+    --a1: #8ab8f0; --a2: #5fd4c4; --a3: #c4a4fb; --a4: #f0b45a; --a5: #f49ac1; --a6: #b3bfce;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14120f; --surface: #1c1916; --sunken: #110f0d; --fg: #efeae4; --muted: #a79d93; --line: #332e29;
+  --accent: #ff8c55; --accent-fill: #ff5a1f; --accent-soft: #3b2014; --on-accent: #ffffff;
+  --good: #6ee7a0; --good-soft: #13301f; --bad: #fb8a84; --bad-soft: #3b1817; --mark: #5a2a12;
+  --a1: #8ab8f0; --a2: #5fd4c4; --a3: #c4a4fb; --a4: #f0b45a; --a5: #f49ac1; --a6: #b3bfce;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 400 15px/1.55 var(--font-ui); }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+code, .mono { font-family: var(--font-mono); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* summary band */
+.band { border-bottom: 1px solid var(--line); background: var(--surface); }
+.band-inner { max-width: 92rem; margin: 0 auto; padding-block: 1.5rem; display: grid; gap: 1.25rem; }
+.band-inner > *, .runs, .filters, .card > * { min-width: 0; }
+.brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem 1rem; }
+.brand h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 0.55rem; }
+.brand h1::before { content: ""; width: 0.85rem; height: 0.85rem; border-radius: 2px; background: var(--accent-fill); }
+.brand p { margin: 0; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0.75rem; }
+.tile { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; display: grid; gap: 0.15rem; background: var(--bg); }
+.tile .k { font: 500 0.72rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.tile .v { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 0.82rem; color: var(--muted); }
+.scoreboard { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.45rem 0.7rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+thead th { font: 500 0.7rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+tr.ours td { font-weight: 600; }
+tr.ours td:first-child { color: var(--accent); }
+.bar { display: inline-block; height: 0.5rem; border-radius: 2px; background: var(--line); vertical-align: middle; margin-left: 0.5rem; width: 6rem; position: relative; overflow: hidden; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--muted); }
+tr.ours .bar > i { background: var(--accent-fill); }
+
+/* recorder */
+.layout { max-width: 92rem; margin: 0 auto; display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: 1.25rem; padding-block: 1.25rem 3rem; align-items: start; }
+.runs { position: sticky; top: env(safe-area-inset-top, 0px); max-height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 0.6rem; padding-top: 0.25rem; }
+.filters { display: grid; gap: 0.5rem; }
+.filters input, .filters select { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--fg); font: inherit; font-size: 0.88rem; }
+.seg { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.seg button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 0.2rem 0.7rem; font-size: 0.8rem; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.runlist { list-style: none; margin: 0; padding: 0; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.runlist li + li { border-top: 1px solid var(--line); }
+.runlist button { width: 100%; text-align: left; background: none; border: 0; padding: 0.55rem 0.75rem; cursor: pointer; display: grid; gap: 0.15rem; }
+.runlist button:hover { background: var(--sunken); }
+.runlist button[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-fill); }
+.runlist .row1 { display: flex; gap: 0.5rem; align-items: center; font: 500 0.8rem/1.3 var(--font-mono); }
+.runlist .t { font-size: 0.82rem; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; flex: none; }
+.dot.hit { background: var(--good); } .dot.miss { background: var(--bad); } .dot.na { background: var(--line); }
+.count { margin: 0; font-size: 0.78rem; color: var(--muted); }
+
+.detail { display: grid; gap: 1.25rem; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.1rem; display: grid; gap: 0.75rem; min-width: 0; }
+.eyebrow { font: 500 0.72rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.run-head h2 { font-size: 1.25rem; font-weight: 600; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; font-size: 0.86rem; color: var(--muted); }
+.meta-row b { color: var(--fg); font-weight: 600; }
+
+.verdict { border-color: var(--accent-fill); box-shadow: 0 0 0 1px var(--accent-fill); }
+.verdict .headline { display: flex; flex-wrap: wrap; gap: 0.45rem 0.6rem; align-items: center; }
+.verdict h3 { font-size: 1.15rem; font-weight: 600; }
+.quote { margin: 0; border-left: 3px solid var(--accent-fill); background: var(--sunken); padding: 0.55rem 0.8rem; font: 400 0.84rem/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 0 4px 4px 0; }
+.compare { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.86rem; }
+.pill { font: 500 0.75rem/1 var(--font-mono); padding: 0.3rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.ok { color: var(--good); background: var(--good-soft); }
+.pill.no { color: var(--bad); background: var(--bad-soft); }
+.pill.neutral { color: var(--muted); }
+.ranked { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; font-size: 0.88rem; }
+.linkish { justify-self: start; }
+.ranked button, .linkish { background: none; border: 0; padding: 0; color: var(--accent); font-family: var(--font-mono); font-size: 0.85em; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+.chip { font: 600 0.74rem/1 var(--font-ui); padding: 0.28rem 0.5rem; border-radius: 999px; white-space: nowrap; border: 1px solid currentColor; }
+.chip.a1 { color: var(--a1); } .chip.a2 { color: var(--a2); } .chip.a3 { color: var(--a3); }
+.chip.a4 { color: var(--a4); } .chip.a5 { color: var(--a5); } .chip.a6 { color: var(--a6); }
+.kind { font: 500 0.72rem/1 var(--font-mono); padding: 0.28rem 0.45rem; border-radius: 3px; background: var(--sunken); color: var(--fg); }
+.implicit { font: 500 0.72rem/1 var(--font-mono); padding: 0.24rem 0.45rem; border-radius: 3px; border: 1px dashed var(--muted); color: var(--muted); }
+.culprit-tag { font: 600 0.72rem/1 var(--font-mono); padding: 0.3rem 0.5rem; border-radius: 3px; background: var(--accent-fill); color: var(--on-accent); }
+.rank-tag { font: 500 0.72rem/1 var(--font-mono); padding: 0.28rem 0.45rem; border-radius: 3px; border: 1px solid var(--accent); color: var(--accent); }
+
+.decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.decision { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.75rem; display: grid; gap: 0.35rem; cursor: pointer; background: var(--surface); text-align: left; width: 100%; }
+.decision:hover { border-color: var(--muted); }
+.decision.is-culprit { border-color: var(--accent-fill); background: var(--accent-soft); }
+.decision .top { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.decision .id { font: 500 0.8rem/1 var(--font-mono); color: var(--muted); }
+.decision .chosen { font-size: 0.92rem; }
+.decision .q { font: 400 0.78rem/1.45 var(--font-mono); color: var(--muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+details.rejected summary { cursor: pointer; font-size: 0.88rem; color: var(--muted); }
+details.rejected ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.84rem; display: grid; gap: 0.35rem; }
+
+.trace { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.step { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.step.is-culprit { border-color: var(--accent-fill); }
+.step.is-label { box-shadow: inset 3px 0 0 var(--muted); }
+.step-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line); }
+.step-no { font: 600 0.85rem/1 var(--font-mono); min-width: 2.2rem; }
+.step-head .type { font: 500 0.72rem/1 var(--font-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.step-head .right { margin-left: auto; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.content { margin: 0; padding: 0.7rem 0.8rem; font: 400 0.8rem/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 16rem; overflow: auto; }
+.step.open .content { max-height: none; }
+.content mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.content mark.culprit { background: var(--accent-fill); color: var(--on-accent); }
+.content mark.flash { outline: 2px solid var(--accent); }
+.toggle { background: none; border: 0; border-top: 1px solid var(--line); width: 100%; padding: 0.35rem; font-size: 0.78rem; color: var(--muted); cursor: pointer; }
+.note { font-size: 0.86rem; color: var(--muted); margin: 0; }
+.error { border-color: var(--bad); color: var(--bad); }
+.empty { padding: 3rem 1rem; text-align: center; color: var(--muted); }
+
+@media (max-width: 52rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .runs { position: static; max-height: none; }
+  .runlist { max-height: 40vh; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+
+<header class="band">
+  <div class="band-inner gutter">
+    <div class="brand">
+      <h1>Agent Black Box</h1>
+      <p>When an AI agent team fails, see which decision broke it, and the exact words it rests on.</p>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="scoreboard" id="scoreboard"></div>
+  </div>
+</header>
+
+<main class="layout gutter">
+  <aside class="runs" aria-label="Runs">
+    <div class="filters">
+      <input id="search" type="search" placeholder="Search tasks, agents, run ids" aria-label="Search runs">
+      <select id="source" aria-label="Framework">
+        <option value="">All frameworks</option>
+        <option value="whowhen/Hand-Crafted">Magentic-One (Hand-Crafted)</option>
+        <option value="whowhen/Algorithm-Generated">AG2 CaptainAgent (Algorithm-Generated)</option>
+      </select>
+      <div class="seg" role="group" aria-label="Result">
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="hit" aria-pressed="false">Step matches label</button>
+        <button type="button" data-filter="miss" aria-pressed="false">Differs</button>
+      </div>
+      <p class="count" id="count"></p>
+    </div>
+    <ul class="runlist" id="runlist"></ul>
+  </aside>
+  <section class="detail" id="detail" aria-live="polite"></section>
+</main>
+
+<script id="bb-data" type="application/json">{"runs": [{"id": "hand/43", "anchor": "hand-43", "source": "whowhen/Hand-Crafted", "task": "As of May 2023, how many stops are between South Station and Windsor Gardens on MBTA’s Franklin-Foxboro line (not included)?", "expected": "10", "label": {"agent": "Assistant", "step": 12, "reason": "The caculation is wrong."}, "steps": [{"id": 0, "agent": "human", "type": "input", "role": "human", "content": "As of May 2023, how many stops are between South Station and Windsor Gardens on MBTA’s Franklin-Foxboro line (not included)?\n"}, {"id": 1, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Initial plan:\n\nWe are working to address the following user request:\n\nAs of May 2023, how many stops are between South Station and Windsor Gardens on MBTA’s Franklin-Foxboro line (not included)?\n\n\nTo answer this request we have assembled the following team:\n\nAssistant: A helpful and general-purpose AI assistant that has strong language skills, Python skills, and Linux command line skills.\nComputerTerminal: A computer terminal that performs no other action than running Python scripts (provided to it quoted in ```python code blocks), or sh shell scripts (provided to it quoted in ```sh code blocks)\nFileSurfer: An agent that can handle local files.\nWebSurfer: A helpful assistant with access to a web browser. Ask them to perform web searches, open pages, and interact with content (e.g., clicking links, scrolling the viewport, etc., filling in form fields, etc.) It can also summarize the entire page, or answer questions based on the content of the page. It can also be asked to sleep and wait for pages to load, in cases where the pages seem to be taking a while to load.\n\n\n\nHere is an initial fact sheet to consider:\n\n1. GIVEN OR VERIFIED FACTS\n    - The time period is May 2023.\n    - The focus is on the MBTA's Franklin-Foxboro line.\n    - The stops in question are between South Station and Windsor Gardens, not included.\n\n2. FACTS TO LOOK UP\n    - The specific names of the stops on the MBTA's Franklin-Foxboro line.\n    - The total number of stops on this line.\n    - The order of the stops on this line.\n\n3. FACTS TO DERIVE\n    - The number of stops between South Station and Windsor Gardens on the Franklin-Foxboro line.\n    - Identify and count the stops between South Station and Windsor Gardens, not including these two stops themselves.\n\n4. EDUCATED GUESSES\n    - Based on general knowledge, South Station is a major hub and probably an early stop on the Franklin-Foxboro line.\n    - Windsor Gardens is known to be comfortably west-southwest of Boston, suggesting several stops in between.\n\n\nHere is the plan to follow as best as possible:\n\n**Plan:**\n\n1. **WebSurfer:**\n    - Look up the current list of stops on the MBTA's Franklin-Foxboro line as of May 2023.\n    - Verify the order of these stops from South Station to Windsor Gardens.\n\n2. **Assistant:**\n    - Use the obtained information to count the number of stops between South Station and Windsor Gardens, excluding these two stops.\n    - Provide the final answer.\n\nBy following this plan, we can efficiently gather the necessary information and answer the original request.\n\n/usr/local/lib/python3.11/site-packages/autogen_magentic_one/agents/orchestrator.py:216: UserWarning: Resolved model mismatch: gpt-4o-2024-08-06 != gpt-4o-2024-05-13. Model mapping may be incorrect.\n  ledger_response = await self._model_client.create("}, {"id": 2, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Updated Ledger:\n{\n  \"is_request_satisfied\": {\n    \"reason\": \"The original request has not yet been fully addressed. The specific number of stops between South Station and Windsor Gardens on the MBTA's Franklin-Foxboro line is still to be identified.\",\n    \"answer\": false\n  },\n  \"is_in_loop\": {\n    \"reason\": \"We are not in a loop. We have a clear plan and are taking steps to gather the required information.\",\n    \"answer\": false\n  },\n  \"is_progress_being_made\": {\n    \"reason\": \"We have defined a plan and have assigned the next task to gather information. The progress is ongoing.\",\n    \"answer\": true\n  },\n  \"next_speaker\": {\n    \"reason\": \"WebSurfer can look up the current list of stops on the MBTA's Franklin-Foxboro line as of May 2023.\",\n    \"answer\": \"WebSurfer\"\n  },\n  \"instruction_or_question\": {\n    \"reason\": \"To gather the required data to answer the user's request.\",\n    \"answer\": \"Look up the current list of stops on the MBTA's Franklin-Foxboro line as of May 2023, and verify the order of these stops from South Station to Windsor Gardens.\"\n  }\n}"}, {"id": 3, "agent": "Orchestrator", "type": "instruction", "role": "Orchestrator (-> WebSurfer)", "content": "Look up the current list of stops on the MBTA's Franklin-Foxboro line as of May 2023, and verify the order of these stops from South Station to Windsor Gardens."}, {"id": 4, "agent": "WebSurfer", "type": "message", "role": "WebSurfer", "content": "I typed 'MBTA Franklin-Foxboro line stops May 2023' into '0 characters out of 2000'.\n\nHere is a screenshot of [MBTA Franklin-Foxboro line stops May 2023 - Search](https://www.bing.com/search?q=MBTA+Franklin-Foxboro+line+stops+May+2023&form=QBLH&sp=-1&lq=0&pq=&sc=0-0&qs=n&sk=&cvid=77CCF7BB2E714C48AEAA937A45ADCB51&ghsh=0&ghacc=0&ghpl=). The viewport shows 36% of the webpage, and is positioned at the top of the page.\nThe following metadata was extracted from the webpage:\n\n{\n    \"meta_tags\": {\n        \"referrer\": \"origin-when-cross-origin\",\n        \"SystemEntropyOriginTrialToken\": \"A1L3tx5CzccqjN3lK6st/fXMwhf9EeokCPf8XCt0DVI8JPbg37BWq0zKvlqgkdm8YEUbthoGkC/xdR1+iIz4txAAAABxeyJvcmlnaW4iOiJodHRwczovL3d3dy5iaW5nLmNvbTo0NDMiLCJmZWF0dXJlIjoiTXNVc2VyQWdlbnRMYXVuY2hOYXZUeXBlIiwiZXhwaXJ5IjoxNzM5NzI0MzExLCJpc1N1YmRvbWFpbiI6dHJ1ZX0=\",\n        \"og:description\": \"Intelligent search from Bing makes it easier to quickly find what you\\u2019re looking for and rewards you.\",\n        \"og:site_name\": \"Bing\",\n        \"og:title\": \"MBTA Franklin-Foxboro line stops May 2023 - Bing\",\n        \"og:url\": \"https://www.bing.com/search?q=MBTA+Franklin-Foxboro+line+stops+May+2023&form=QBLH&sp=-1&lq=0&pq=&sc=0-0&qs=n&sk=&cvid=77CCF7BB2E714C48AEAA937A45ADCB51&ghsh=0&ghacc=0&ghpl=\",\n        \"fb:app_id\": \"3732605936979161\",\n        \"og:image\": \"http://www.bing.com/sa/simg/facebook_sharing_5.png\",\n        \"og:type\": \"website\",\n        \"og:image:width\": \"600\",\n        \"og:image:height\": \"315\"\n    }\n}\n\nAutomatic OCR of the page screenshot has detected the following text:\n\nAbout 230,000 results\n\nMBTA\nhttps://www.mbta.com › schedules › CR-Franklin › timetable\nFranklin/Foxboro Line | Commuter Rail - MBTA\n17 rows · MBTA Franklin/Foxboro Line Commuter Rail stations and schedules, including timetables, maps, fares, real-time updates, parking and accessibility information, and connections.\nFranklin/Foxboro Line\nMBTA Franklin/Foxboro stops and schedules, including maps, parking and ...\nSee results only from mbta.com\n\ndbperry.net\nhttps://www.dbperry.net › MBTA › franklin › PDF file\nFRANKLIN/FOXBORO LINE SPRING/SUMMER SCHEDULE Effective ...\nMay 22, 2023 · mbta.com/accessibility for more information. VIA FAIRMOUNT LINE: Operates via the Fairmount Line between Readville and South Station. See the Fairmount Line schedule for ...\n\nPeople also ask\n\nHow many MBTA - Franklin / Foxboro Line commuter rail stops are there?\nThe MBTA Franklin - Franklin / Foxboro Line commuter rail serves 16 commuter rail stops in the Boston area departing from South Station and ending at...\nMBTA Franklin commuter rail b...\ntransitapp.com\n\nWill Foxboro get MBTA Commuter Rail?\nIn August 2017, the MBTA Fiscal Control Board approved an 11-month pilot program to test commuter rail service to Foxboro, with service planned to begin sometime in late...\nFranklin/Foxboro Line - Wikipedia\nen.wikipedia.org\n\nDoes the MBTA Franklin Line schedule include parking availability?\nTo see parking availability at the MBTA Franklin Line stations, visit mbta.com/department/[...]ity/commuter-rail-parking-program\n\nFranklin/Foxboro Line\nMBTA Commuter Rail Line\nThe Franklin/Foxboro Line is part of the MBTA Commuter Rail system. It runs from Boston's South Station in a southwesterly direction toward Franklin, Massachusetts. Most weekday trains use the Northea...\nWikipedia\n\nOwner\nMassachusetts Bay Transportation Authority\n\nLocale\nSoutheastern Massachusetts\n\nTermini\nSouth Station · Forge Park/495, Foxboro\n\nStations\n17\nSee more\n\nIn July 2011, the Boston Region Metropolitan Planning Organization began studying the viability of extending Franklin Line commuter rail service to Hopedale and Milford.\n\nFrom the start of MBTA operations, Franklin was the terminus of the line. Service was extended to Forge Park/495 station on June 2, 1988, although the line retained its original name.\n\nExplore more\n\u003cImage>"}, {"id": 5, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Updated Ledger:\n{\n  \"is_request_satisfied\": {\n    \"reason\": \"The request is not fully satisfied as we do not yet have the complete list of stops on the MBTA's Franklin-Foxboro line and their order from South Station to Windsor Gardens.\",\n    \"answer\": false\n  },\n  \"is_in_loop\": {\n    \"reason\": \"We are not in a loop as we have only just started retrieving information and we have direction for further progress.\",\n    \"answer\": false\n  },\n  \"is_progress_being_made\": {\n    \"reason\": \"We are making forward progress as we have identified sources that provide the necessary information.\",\n    \"answer\": true\n  },\n  \"next_speaker\": {\n    \"reason\": \"We need to gather additional information regarding the list and order of stops on the Franklin-Foxboro line.\",\n    \"answer\": \"WebSurfer\"\n  },\n  \"instruction_or_question\": {\n    \"reason\": \"The next steps involve navigating to a reliable source to get the list of all stops on the Franklin-Foxboro line as of May 2023.\",\n    \"answer\": \"Please visit the MBTA official website or the Wikipedia page for the MBTA Franklin/Foxboro Line and extract the full list of stops, in order, from South Station to Windsor Gardens.\"\n  }\n}"}, {"id": 6, "agent": "Orchestrator", "type": "instruction", "role": "Orchestrator (-> WebSurfer)", "content": "Please visit the MBTA official website or the Wikipedia page for the MBTA Franklin/Foxboro Line and extract the full list of stops, in order, from South Station to Windsor Gardens."}, {"id": 7, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Next speaker WebSurfer"}, {"id": 8, "agent": "WebSurfer", "type": "message", "role": "WebSurfer", "content": "I clicked 'MBTA'.\n\nHere is a screenshot of [Franklin/Foxboro Line | Commuter Rail | MBTA](https://www.mbta.com/schedules/CR-Franklin/timetable). The viewport shows 40% of the webpage, and is positioned at the top of the page.\nThe following metadata was extracted from the webpage:\n\n{\n    \"meta_tags\": {\n        \"viewport\": \"width=device-width, initial-scale=1\",\n        \"csrf-token\": \"NGR8WXpbKQMQQRg_BQEaISlFBiB3aRQ-B2E-4lJir25IProPAtBA89Fx\",\n        \"description\": \"MBTA Franklin/Foxboro Line Commuter Rail stations and schedules, including timetables, maps, fares, real-time updates, parking and accessibility information, and connections.\",\n        \"author\": \"Massachusetts Bay Transportation Authority\",\n        \"theme-color\": \"#165c96\"\n    }\n}\n\nAutomatic OCR of the page screenshot has detected the following text:\n\nSure, here is the transcription of all visible text on the page:\n\n---\n\n**Header:**\nMassachusetts Bay Transportation Authority\nTransit\nFares\nContact\nAbout\nEnglish\nSearch for routes, info, and more\n\n**Breadcrumb Navigation:**\nHome >\nSchedules & Maps >\nCommuter Rail >\nFranklin/Foxboro Line\n\n**Main Section:**\nFRANKLIN/FOXBORO\n\n**Tabs:**\nTimetable\nSchedule & Maps\nAlerts 2\n\n**Form Section:**\nSchedule for:\nToday (Calendar icon)\n\nDirection of your trip:\nInbound -> South Station (Arrow icon)\n\n**Schedule Table:**\n\nStops | 718 | 750 | 722 | 752 | 828 | 726 | 754\n\n**Column Headers:**\nStops\nEarlier Trains\nTrains\nLater Trains\n\n**Stations and Times:**\nForge Park/495 (P icon, Accessible icon) | 1:13 PM | 4:51 PM\nFranklin (P icon) | 1:20 PM | 4:58 PM\nNorfolk (P icon) | 1:27 PM | 5:05 PM\nWalpole (P icon) | 1:34 PM | 5:21 PM\n\nFoxboro (P icon) | 2:09 PM | 4:06 PM | 5:50 PM\n\nWindsor Gardens | f 1:37 PM | f 2:22 PM | f 3:49 PM | f 4:19 PM | f 5:24 PM\n\nNorwood Central | 1:41 PM | 2:26 PM | 3:53 PM | 4:23 PM | 5:28 PM | 6:05 PM\n\nNorwood Depot | 1:43 PM | 2:28 PM | 3:55 PM | 4:25 PM | 5:30 PM | 6:07 PM\n\nIslington | 1:46 PM | 2:31 PM | 3:58 PM | 4:28 PM | 5:34 PM | 6:11 PM\n\nDedham Corporate Center | 1:49 PM | 2:34 PM | 4:01 PM | 4:31 PM | 5:36 PM | 6:13 PM\n\nEndicott | 1:52 PM (Pedestrian icon) | 2:37 PM | 4:04 PM | 4:34 PM | 5:39 PM | 6:16 PM\n\nReadville | 1:56 PM (Interchange icon) | 2:41 PM (Interchange icon) | 4:08 PM (Interchange icon) | 4:39 PM (Via) | 5:43 PM (Interchange icon) | 6:20 PM (Interchange icon)\n\n---\n\nThis is all visible text and labels from the provided image of the website page.\n\u003cImage>"}, {"id": 9, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Updated Ledger:\n{\n  \"is_request_satisfied\": {\n    \"reason\": \"We have obtained the list of stops on the MBTA Franklin-Foxboro line and verified that Windsor Gardens is one of them. However, we now need to determine the total stops between South Station and Windsor Gardens.\",\n    \"answer\": false\n  },\n  \"is_in_loop\": {\n    \"reason\": \"We are not repeating the same actions and are incrementally making progress toward answering the request.\",\n    \"answer\": false\n  },\n  \"is_progress_being_made\": {\n    \"reason\": \"We have successfully extracted the list of stops, which is necessary information for answering the user's question.\",\n    \"answer\": true\n  },\n  \"next_speaker\": {\n    \"reason\": \"The Assistant can now use the extracted information to count the stops between South Station and Windsor Gardens, excluding those two stops.\",\n    \"answer\": \"Assistant\"\n  },\n  \"instruction_or_question\": {\n    \"reason\": \"We need to address the final step to answer the original user request by counting the stops between South Station and Windsor Gardens.\",\n    \"answer\": \"Using the extracted list of stops, count the number of stops between South Station and Windsor Gardens, not including these two stops.\"\n  }\n}"}, {"id": 10, "agent": "Orchestrator", "type": "instruction", "role": "Orchestrator (-> Assistant)", "content": "Using the extracted list of stops, count the number of stops between South Station and Windsor Gardens, not including these two stops."}, {"id": 11, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Next speaker Assistant\n/usr/local/lib/python3.11/site-packages/autogen_magentic_one/agents/coder.py:55: UserWarning: Resolved model mismatch: gpt-4o-2024-08-06 != gpt-4o-2024-05-13. Model mapping may be incorrect.\n  response = await self._model_client.create("}, {"id": 12, "agent": "Assistant", "type": "message", "role": "Assistant", "content": "Based on the extracted list of stops from the MBTA Franklin/Foxboro Line shown in the screenshot, the stops are as follows:\n\n1. Forge Park/495\n2. Franklin\n3. Norfolk\n4. Walpole\n5. Foxboro\n6. Windsor Gardens\n7. Norwood Central\n8. Norwood Depot\n9. Islington\n10. Dedham Corporate Center\n11. Endicott\n12. Readville\n\nSouth Station is not shown in the extracted portion, but it is known to be the major starting point of the line (not necessarily listed in the intermediate stops). Therefore, considering the stops presented and their order, we need to list the stops between South Station and Windsor Gardens (excluding South Station and Windsor Gardens).\n\nThe stops between South Station and Windsor Gardens are:\n1. Norwood Central\n2. Norwood Depot\n3. Islington\n4. Dedham Corporate Center\n5. Endicott\n6. Readville\n\nSo, there are 6 stops between South Station and Windsor Gardens on the MBTA Franklin-Foxboro Line, not including these two stops.\n\nVerification of the stops and count is complete, the final answer is:\n\nThere are 6 stops between South Station and Windsor Gardens, not included.\n\nTERMINATE"}, {"id": 13, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Updated Ledger:\n{\n  \"is_request_satisfied\": {\n    \"reason\": \"The specific list of stops between South Station and Windsor Gardens on the MBTA's Franklin-Foxboro line has been identified and counted.\",\n    \"answer\": true\n  },\n  \"is_in_loop\": {\n    \"reason\": \"The process involved gathering necessary data and verifying it without repeating the same actions excessively.\",\n    \"answer\": false\n  },\n  \"is_progress_being_made\": {\n    \"reason\": \"The information was obtained and processed correctly to produce the requested answer.\",\n    \"answer\": true\n  },\n  \"next_speaker\": {\n    \"reason\": \"The request has been fulfilled correctly.\",\n    \"answer\": \"Assistant\"\n  },\n  \"instruction_or_question\": {\n    \"reason\": \"The information has been gathered and verified. The final answer is ready to be conveyed.\",\n    \"answer\": \"The final answer is: There are 6 stops between South Station and Windsor Gardens on the MBTA's Franklin-Foxboro line, not including these two stops.\"\n  }\n}"}, {"id": 14, "agent": "Orchestrator", "type": "thought", "role": "Orchestrator (thought)", "content": "Request satisfied."}, {"id": 15, "agent": "Orchestrator", "type": "final", "role": "Orchestrator (termination condition)", "content": "No agent selected.\n  response = await client.create(messages)\nFINAL ANSWER: 6\nSCENARIO.PY COMPLETE !#!#\nRUN.SH COMPLETE !#!#"}], "decisions": [{"id": "d6.1", "step": 6, "agent": "Orchestrator", "kind": "delegate", "explicit": true, "chosen": "Extract the full list of stops from South Station to Windsor Gardens from official sources", "quote": "Please visit the MBTA official website or the Wikipedia page for the MBTA Franklin/Foxboro Line and extract the full list of stops, in order, from South Station to Windsor Gardens.", "alternatives": ["Ask for a general search result summary", "Instruct WebSurfer to find a specific PDF timetable"], "based_on": ["s4", "s5"], "notes": "", "quote_start": 0}, {"id": "d9.1", "step": 9, "agent": "Orchestrator", "kind": "accept", "explicit": false, "chosen": "Treat the partial list from the 40% page view as a successful extraction of all necessary stops", "quote": "We have successfully extracted the list of stops, which is necessary information for answering the user's question.", "alternatives": ["Notice South Station is missing and instruct WebSurfer to scroll down"], "based_on": ["s8"], "notes": "The OCR in step 8 shows the list ending at Readville, but South Station was the requested starting point.", "quote_start": 511}, {"id": "d12.1", "step": 12, "agent": "Assistant", "kind": "interpret", "explicit": true, "chosen": "Extract 12 stop names from the OCR text", "quote": "Based on the extracted list of stops from the MBTA Franklin/Foxboro Line shown in the screenshot, the stops are as follows:", "alternatives": [], "based_on": ["s8"], "notes": "", "quote_start": 0}, {"id": "d12.2", "step": 12, "agent": "Assistant", "kind": "assume", "explicit": false, "chosen": "The visible stops between Windsor Gardens and Readville are the only stops to count, despite South Station being missing", "quote": "South Station is not shown in the extracted portion, but it is known to be the major starting point of the line (not necessarily listed in the intermediate stops).", "alternatives": ["Inform the Orchestrator that South Station and the stops leading to it are missing from the list"], "based_on": ["s8", "d12.1"], "notes": "The agent acknowledged the absence of South Station but proceeded with a truncated count.", "quote_start": 312}, {"id": "d12.3", "step": 12, "agent": "Assistant", "kind": "answer", "explicit": true, "chosen": "The count is 6 stops", "quote": "There are 6 stops between South Station and Windsor Gardens, not included.", "alternatives": [], "based_on": ["d12.2"], "notes": "", "quote_start": 1013}, {"id": "d12.4", "step": 12, "agent": "Assistant", "kind": "stop", "explicit": true, "chosen": "Terminate the run", "quote": "TERMINATE", "alternatives": ["Ask for more data"], "based_on": ["d12.3"], "notes": "", "quote_start": 1089}], "rejected": [{"id": "d1.1", "step": 1, "agent": "Orchestrator", "kind": "plan", "explicit": true, "chosen": "Search for the stops using WebSurfer and have the Assistant count them", "quote": "Look up the current list of stops on the MBTA's Franklin-Foxboro line as of May 2023.\\n    - Verify the order of these stops from South Station to Windsor Gardens.", "alternatives": ["Use ComputerTerminal to search via a script", "Directly ask the Assistant to provide the list from memory"], "based_on": ["s0"], "notes": "", "quote_start": -1, "problems": ["quote is not verbatim in the step"]}], "verdict": {"culprit": "d12.2", "model_culprit": "d12.2", "culprit_fallback": false, "ranked": [{"decision": "d12.2", "confidence": 0.9, "why": "The Assistant explicitly noticed South Station was missing but chose to provide an answer based on only the visible portion of the timetable, omitting 4 stops."}, {"decision": "d9.1", "confidence": 0.8, "why": "The Orchestrator incorrectly declared the information gathering successful despite the screenshot showing only 40% of the page and omitting the terminus."}], "summary": "The Orchestrator and Assistant failed to recognize that the webpage screenshot was truncated. While the Orchestrator initially accepted the partial list, the Assistant directly caused the error by acknowledging South Station was missing but assuming that counting only the visible stops between Windsor Gardens and Readville would be sufficient."}, "error": null, "triage": null, "match": {"agent": true, "step": true}}], "summary": {"runs": 1, "errors": 0, "decisions": 6, "implicit": 2, "rejected": 1, "step_hits": 1, "agent_hits": 1, "labelled": 1, "scores": {"blackbox": {"n": 1, "agent_acc": 100.0, "step_acc": 100.0, "joint_acc": 100.0, "step_top1": 100.0, "step_top3": 100.0, "step_top5": 100.0, "step_within1": 100.0, "step_within3": 100.0, "no_prediction": 0, "triaged": 0}, "random": {"n": 1, "agent_acc": 0.0, "step_acc": 0.0, "joint_acc": 0.0, "step_top1": 0.0, "step_top3": 0.0, "step_top5": 0.0, "step_within1": 0.0, "step_within3": 0.0, "no_prediction": 0, "triaged": 0}, "first_step": {"n": 1, "agent_acc": 0.0, "step_acc": 0.0, "joint_acc": 0.0, "step_top1": 0.0, "step_top3": 0.0, "step_top5": 0.0, "step_within1": 0.0, "step_within3": 0.0, "no_prediction": 0, "triaged": 0}, "last_step": {"n": 1, "agent_acc": 0.0, "step_acc": 0.0, "joint_acc": 0.0, "step_top1": 0.0, "step_top3": 0.0, "step_top5": 100.0, "step_within1": 0.0, "step_within3": 100.0, "no_prediction": 0, "triaged": 0}, "busiest_agent": {"n": 1, "agent_acc": 0.0, "step_acc": 0.0, "joint_acc": 0.0, "step_top1": 0.0, "step_top3": 0.0, "step_top5": 0.0, "step_within1": 0.0, "step_within3": 0.0, "no_prediction": 0, "triaged": 0}}, "cost_usd": 0.0287335}}</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("bb-data").textContent || "null");
+  var state = { filter: "all", source: "", query: "", current: null };
+  var FRAMEWORK = { "whowhen/Hand-Crafted": "Magentic-One", "whowhen/Algorithm-Generated": "AG2 CaptainAgent" };
+  var ENGINE_NAMES = { blackbox: "Black Box (ours)", busiest_agent: "Busiest agent", first_step: "First step",
+                       random: "Random step", last_step: "Last step", llm_all_at_once: "LLM all-at-once" };
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "class") node.className = attrs[k];
+      else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c != null) node.append(c); });
+    return node;
+  }
+  function pct(n, d) { return d ? Math.round(1000 * n / d) / 10 + "%" : "–"; }
+  function agentClass(name) {
+    var h = 0; for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+    return "a" + (h % 6 + 1);
+  }
+  function agentChip(name) { return el("span", { class: "chip " + agentClass(name), text: name }); }
+
+  if (!DATA || !DATA.runs || !DATA.runs.length) {
+    document.getElementById("detail").append(el("div", { class: "card empty" }, [
+      el("p", { text: "No runs in this report yet. Run `python -m failattr blackbox` to analyse failed runs." })]));
+    return;
+  }
+  var RUNS = DATA.runs;
+  var BY_ANCHOR = {}; RUNS.forEach(function (r) { BY_ANCHOR[r.anchor] = r; });
+
+  // ---- summary band -------------------------------------------------------
+  function renderSummary() {
+    var s = DATA.summary;
+    var kept = s.decisions, total = kept + s.rejected;
+    var tiles = [
+      ["Runs analysed", String(s.runs), s.errors ? s.errors + " could not be analysed" : "failed multi-agent runs"],
+      ["Decisions recorded", String(kept), pct(s.implicit, kept) + " implicit (never stated as a choice)"],
+      ["Evidence verified", pct(kept, total), "quotes found word for word in the trace"],
+      ["Culprit matches label", pct(s.step_hits, s.labelled), "exact step, vs human labels (" + s.step_hits + "/" + s.labelled + ")"]
+    ];
+    if (s.cost_usd != null) tiles.push(["Analysis cost", "$" + s.cost_usd.toFixed(2), "$" + (s.cost_usd / Math.max(1, s.runs)).toFixed(3) + " per run"]);
+    var box = document.getElementById("tiles");
+    tiles.forEach(function (t) {
+      box.append(el("div", { class: "tile" }, [el("span", { class: "k", text: t[0] }), el("span", { class: "v", text: t[1] }), el("span", { class: "s", text: t[2] })]));
+    });
+    var engines = Object.keys(s.scores || {});
+    if (!engines.length) return;
+    engines.sort(function (a, b) { return (b === "blackbox") - (a === "blackbox") || s.scores[b].step_acc - s.scores[a].step_acc; });
+    var cols = [["agent_acc", "Right agent"], ["step_acc", "Right step"], ["step_top3", "Step in top 3"], ["step_within3", "Within ±3 steps"]];
+    var head = el("tr", {}, [el("th", { text: "Engine" })].concat(cols.map(function (c) { return el("th", { text: c[1] }); })));
+    var body = engines.map(function (name) {
+      var r = s.scores[name];
+      return el("tr", { class: name === "blackbox" ? "ours" : "" }, [el("td", { text: ENGINE_NAMES[name] || name })].concat(cols.map(function (c) {
+        var bar = el("span", { class: "bar" }, [el("i", { style: "width:" + Math.min(100, r[c[0]]) + "%" })]);
+        return el("td", {}, [r[c[0]].toFixed(1) + "%", bar]);
+      })));
+    });
+    document.getElementById("scoreboard").append(el("table", {}, [el("caption", { class: "eyebrow", style: "text-align:left;padding-bottom:0.4rem", text: "Accuracy against Who&When human labels, same " + s.runs + " runs" }), el("thead", {}, [head]), el("tbody", {}, body)]));
+  }
+
+  // ---- run list -------------------------------------------------------------
+  function matches(r) {
+    if (state.source && r.source !== state.source) return false;
+    if (state.filter === "hit" && !(r.match && r.match.step)) return false;
+    if (state.filter === "miss" && !(r.match && !r.match.step)) return false;
+    if (!state.query) return true;
+    var hay = (r.id + " " + r.task + " " + r.steps.map(function (s) { return s.agent; }).join(" ")).toLowerCase();
+    return hay.indexOf(state.query) !== -1;
+  }
+  function renderList() {
+    var list = document.getElementById("runlist"); list.replaceChildren();
+    var shown = RUNS.filter(matches);
+    document.getElementById("count").textContent = shown.length + " of " + RUNS.length + " runs";
+    shown.forEach(function (r) {
+      var dot = el("span", { class: "dot " + (r.match ? (r.match.step ? "hit" : "miss") : "na"), title: r.match ? (r.match.step ? "Culprit step matches label" : "Differs from label") : "No label" });
+      var btn = el("button", { type: "button", "aria-current": String(state.current === r), onclick: function () { select(r); } }, [
+        el("span", { class: "row1" }, [dot, r.id, el("span", { style: "color:var(--muted)", text: FRAMEWORK[r.source] || "" })]),
+        el("span", { class: "t", text: r.task })]);
+      list.append(el("li", {}, [btn]));
+    });
+  }
+
+  // ---- run detail -----------------------------------------------------------
+  function decisionById(r, id) { return r.decisions.filter(function (d) { return d.id === id; })[0]; }
+  function rankOf(r, id) {
+    var ranked = (r.verdict && r.verdict.ranked) || [];
+    for (var i = 0; i < ranked.length; i++) if (ranked[i].decision === id) return i + 1;
+    return 0;
+  }
+  function renderHead(r) {
+    return el("div", { class: "card run-head" }, [
+      el("span", { class: "eyebrow", text: r.id + " · " + (FRAMEWORK[r.source] || r.source) }),
+      el("h2", { text: r.task.trim() }),
+      el("div", { class: "meta-row" }, [
+        el("span", {}, ["Expected answer: ", el("b", { text: r.expected || "–" })]),
+        el("span", {}, ["Steps: ", el("b", { text: String(r.steps.length) })]),
+        el("span", {}, ["Decisions: ", el("b", { text: String(r.decisions.length) })]),
+        r.triage ? el("span", {}, ["Infrastructure signal: ", el("b", { text: r.triage })]) : null])]);
+  }
+  function renderVerdict(r) {
+    if (r.error) return el("div", { class: "card error" }, [el("strong", { text: "This run could not be analysed." }), el("p", { class: "note", text: r.error })]);
+    var v = r.verdict || {}, d = v.culprit ? decisionById(r, v.culprit) : null;
+    if (!d) return el("div", { class: "card" }, [el("p", { class: "note", text: "No culprit with verified evidence for this run." })]);
+    var why = ((v.ranked || []).filter(function (x) { return x.decision === d.id; })[0] || {}).why || "";
+    var compare = null;
+    if (r.label) {
+      compare = el("div", { class: "compare" }, [
+        el("span", { class: "eyebrow", text: "Human label" }),
+        agentChip(r.label.agent), el("span", { class: "mono", text: "step " + r.label.step }),
+        el("span", { class: "pill " + (r.match.agent ? "ok" : "no"), text: r.match.agent ? "agent matches" : "agent differs" }),
+        el("span", { class: "pill " + (r.match.step ? "ok" : "no"), text: r.match.step ? "step matches" : "step differs" })]);
+    }
+    var others = (v.ranked || []).filter(function (x) { return x.decision !== d.id; });
+    return el("div", { class: "card verdict" }, [
+      el("span", { class: "eyebrow", text: "Verdict" }),
+      el("div", { class: "headline" }, [el("span", { class: "culprit-tag", text: "CULPRIT " + d.id }), agentChip(d.agent),
+        el("span", { class: "mono", text: "step " + d.step }), el("span", { class: "kind", text: d.kind }), d.explicit ? null : el("span", { class: "implicit", text: "implicit" })]),
+      el("h3", { text: d.chosen }),
+      el("blockquote", { class: "quote", text: d.quote }),
+      why ? el("p", { style: "margin:0", text: why }) : null,
+      v.summary ? el("p", { class: "note", text: v.summary }) : null,
+      v.culprit_fallback ? el("p", { class: "note", text: "The model's own pick failed the evidence check, so its highest-ranked verified decision is shown." }) : null,
+      others.length ? el("div", {}, [el("span", { class: "eyebrow", text: "Other suspects" }), el("ol", { class: "ranked", start: "2" }, others.map(function (x) {
+        var od = decisionById(r, x.decision);
+        return el("li", {}, [el("button", { type: "button", text: x.decision, onclick: function () { jumpTo(r, x.decision); } }), " " + (od ? od.agent + ", step " + od.step + ": " : "") + (x.why || "")]);
+      }))]) : null,
+      el("button", { type: "button", class: "linkish", text: "Show in trace", onclick: function () { jumpTo(r, d.id); } }),
+      compare]);
+  }
+  function renderDecisions(r) {
+    var culprit = r.verdict && r.verdict.culprit;
+    var items = r.decisions.map(function (d) {
+      var rank = rankOf(r, d.id);
+      return el("li", {}, [el("button", { type: "button", class: "decision" + (d.id === culprit ? " is-culprit" : ""), onclick: function () { jumpTo(r, d.id); } }, [
+        el("span", { class: "top" }, [el("span", { class: "id", text: d.id }), agentChip(d.agent), el("span", { class: "kind", text: d.kind }),
+          d.explicit ? null : el("span", { class: "implicit", text: "implicit" }),
+          d.id === culprit ? el("span", { class: "culprit-tag", text: "CULPRIT" }) : (rank ? el("span", { class: "rank-tag", text: "suspect #" + rank }) : null)]),
+        el("span", { class: "chosen", text: d.chosen }),
+        el("span", { class: "q", text: "“" + d.quote + "”" })])]);
+    });
+    var rejected = null;
+    if (r.rejected.length) {
+      rejected = el("details", { class: "rejected" }, [el("summary", { text: r.rejected.length + " decision(s) rejected by the evidence check" }),
+        el("ul", {}, r.rejected.map(function (x) { return el("li", {}, [el("code", { text: x.id || "?" }), " " + (x.chosen || "") + " — ", el("em", { text: (x.problems || []).join("; ") })]); }))]);
+    }
+    var implicit = r.decisions.filter(function (d) { return !d.explicit; }).length;
+    return el("div", { class: "card" }, [el("span", { class: "eyebrow", text: "Decisions (" + r.decisions.length + ", " + implicit + " implicit)" }),
+      el("ol", { class: "decisions" }, items), rejected]);
+  }
+  function highlighted(step, decisions, culprit) {
+    // Offsets are found here, in JS string units, so text with emoji or cuneiform lines up.
+    var candidates = decisions.filter(function (d) { return d.step === step.id; })
+      .map(function (d) { var start = step.content.indexOf(d.quote); return { start: start, end: start + d.quote.length, id: d.id }; })
+      .filter(function (g) { return g.start >= 0; })
+      .sort(function (a, b) { return (b.id === culprit) - (a.id === culprit) || a.start - b.start; });
+    var ranges = [];   // culprit first, then any quote that doesn't overlap one already placed
+    candidates.forEach(function (g) {
+      if (ranges.every(function (r) { return g.end <= r.start || g.start >= r.end; })) ranges.push(g);
+    });
+    ranges.sort(function (a, b) { return a.start - b.start; });
+    var pre = el("pre", { class: "content", tabindex: "0" }), pos = 0;
+    ranges.forEach(function (g) {
+      pre.append(step.content.slice(pos, g.start));
+      pre.append(el("mark", { id: "q-" + g.id, class: g.id === culprit ? "culprit" : "", title: g.id, text: step.content.slice(g.start, g.end) }));
+      pos = g.end;
+    });
+    pre.append(step.content.slice(pos));
+    return pre;
+  }
+  function renderTrace(r) {
+    var culprit = r.verdict && r.verdict.culprit;
+    var culpritStep = culprit && decisionById(r, culprit) ? decisionById(r, culprit).step : -1;
+    var items = r.steps.map(function (s) {
+      var count = r.decisions.filter(function (d) { return d.step === s.id; }).length;
+      var cls = "step" + (s.id === culpritStep ? " is-culprit" : "") + (r.label && r.label.step === s.id ? " is-label" : "");
+      var li = el("li", { class: cls, id: "step-" + s.id }, [
+        el("div", { class: "step-head" }, [el("span", { class: "step-no", text: "#" + s.id }), agentChip(s.agent), el("span", { class: "type", text: s.type }),
+          el("span", { class: "right" }, [
+            s.id === culpritStep ? el("span", { class: "culprit-tag", text: "CULPRIT" }) : null,
+            r.label && r.label.step === s.id ? el("span", { class: "pill neutral", text: "human label" }) : null,
+            count ? el("span", { class: "pill neutral", text: count + " decision" + (count > 1 ? "s" : "") }) : null])]),
+        highlighted(s, r.decisions, culprit)]);
+      if (s.content.length > 1200) li.append(el("button", { type: "button", class: "toggle", text: "Show full step", onclick: function (e) {
+        var open = li.classList.toggle("open"); e.currentTarget.textContent = open ? "Collapse step" : "Show full step"; } }));
+      return li;
+    });
+    return el("div", { class: "card" }, [el("span", { class: "eyebrow", text: "Trace (" + r.steps.length + " steps)" }),
+      el("p", { class: "note", text: "Highlighted text is the exact evidence behind each decision. The culprit's evidence is in orange." }),
+      el("ol", { class: "trace" }, items)]);
+  }
+  function jumpTo(r, id) {
+    var d = decisionById(r, id); if (!d) return;
+    var li = document.getElementById("step-" + d.step); if (!li) return;
+    li.classList.add("open");
+    var toggle = li.querySelector(".toggle"); if (toggle) toggle.textContent = "Collapse step";
+    var mark = document.getElementById("q-" + id);
+    (mark || li).scrollIntoView({ block: "center" });
+    if (mark) { mark.classList.add("flash"); setTimeout(function () { mark.classList.remove("flash"); }, 1600); }
+  }
+  function select(r, fromHash) {
+    state.current = r;
+    var detail = document.getElementById("detail");
+    detail.replaceChildren(renderHead(r), renderVerdict(r), renderDecisions(r), renderTrace(r));
+    if (!fromHash && location.hash !== "#" + r.anchor) history.replaceState(null, "", "#" + r.anchor);
+    renderList();
+  }
+
+  // ---- wiring ----------------------------------------------------------------
+  document.getElementById("search").addEventListener("input", function (e) { state.query = e.target.value.trim().toLowerCase(); renderList(); });
+  document.getElementById("source").addEventListener("change", function (e) { state.source = e.target.value; renderList(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function (b) {
+    b.addEventListener("click", function () {
+      state.filter = b.getAttribute("data-filter");
+      document.querySelectorAll("[data-filter]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderList();
+    });
+  });
+  function fromHash() { var r = BY_ANCHOR[location.hash.slice(1)]; if (r) select(r, true); }
+  window.addEventListener("hashchange", fromHash);
+  renderSummary();
+  if (BY_ANCHOR[location.hash.slice(1)]) fromHash(); else select(RUNS[0], true);
+})();
+</script>

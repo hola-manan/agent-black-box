@@ -1,0 +1,67 @@
+{
+  "llm_all_at_once": {
+    "n": 184,
+    "agent_acc": 64.13,
+    "step_acc": 41.3,
+    "joint_acc": 38.59,
+    "step_top1": 41.3,
+    "step_top3": 48.37,
+    "step_top5": 48.37,
+    "step_within1": 53.26,
+    "step_within3": 71.74,
+    "no_prediction": 0,
+    "triaged": 26
+  },
+  "random": {
+    "n": 184,
+    "agent_acc": 41.3,
+    "step_acc": 10.87,
+    "joint_acc": 10.87,
+    "step_top1": 10.87,
+    "step_top3": 36.96,
+    "step_top5": 58.7,
+    "step_within1": 23.91,
+    "step_within3": 51.09,
+    "no_prediction": 0,
+    "triaged": 26
+  },
+  "first_step": {
+    "n": 184,
+    "agent_acc": 43.48,
+    "step_acc": 11.41,
+    "joint_acc": 11.41,
+    "step_top1": 11.41,
+    "step_top3": 44.02,
+    "step_top5": 66.85,
+    "step_within1": 29.89,
+    "step_within3": 48.91,
+    "no_prediction": 0,
+    "triaged": 26
+  },
+  "last_step": {
+    "n": 184,
+    "agent_acc": 49.46,
+    "step_acc": 7.07,
+    "joint_acc": 7.07,
+    "step_top1": 7.07,
+    "step_top3": 26.63,
+    "step_top5": 66.85,
+    "step_within1": 14.13,
+    "step_within3": 29.89,
+    "no_prediction": 0,
+    "triaged": 26
+  },
+  "busiest_agent": {
+    "n": 184,
+    "agent_acc": 46.74,
+    "step_acc": 13.59,
+    "joint_acc": 13.59,
+    "step_top1": 13.59,
+    "step_top3": 37.5,
+    "step_top5": 59.24,
+    "step_within1": 29.35,
+    "step_within3": 50.0,
+    "no_prediction": 0,
+    "triaged": 26
+  }
+}

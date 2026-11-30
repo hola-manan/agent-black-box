@@ -1,0 +1,24 @@
+
+== random ==
+                                         n    agent_acc     step_acc    joint_acc    step_top3 step_within1 step_within3      triaged
+ALL                                    184         41.3        10.87        10.87        36.96        23.91        51.09           26
+whowhen/Algorithm-Generated            126        46.03        14.29        14.29        49.21        30.16        63.49            1
+whowhen/Hand-Crafted                    58        31.03         3.45         3.45        10.34        10.34        24.14           25
+
+== first_step ==
+                                         n    agent_acc     step_acc    joint_acc    step_top3 step_within1 step_within3      triaged
+ALL                                    184        43.48        11.41        11.41        44.02        29.89        48.91           26
+whowhen/Algorithm-Generated            126        49.21        15.87        15.87         61.9        42.86         61.9            1
+whowhen/Hand-Crafted                    58        31.03         1.72         1.72         5.17         1.72        20.69           25
+
+== last_step ==
+                                         n    agent_acc     step_acc    joint_acc    step_top3 step_within1 step_within3      triaged
+ALL                                    184        49.46         7.07         7.07        26.63        14.13        29.89           26
+whowhen/Algorithm-Generated            126        44.44         4.76         4.76        30.95        14.29        30.95            1
+whowhen/Hand-Crafted                    58        60.34        12.07        12.07        17.24        13.79        27.59           25
+
+== busiest_agent ==
+                                         n    agent_acc     step_acc    joint_acc    step_top3 step_within1 step_within3      triaged
+ALL                                    184        46.74        13.59        13.59         37.5        29.35         50.0           26
+whowhen/Algorithm-Generated            126        53.97        19.05        19.05        52.38        42.06        63.49            1
+whowhen/Hand-Crafted                    58        31.03         1.72         1.72         5.17         1.72        20.69           25
