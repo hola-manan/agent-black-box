@@ -1,7 +1,9 @@
 """Black Box: decision checks, engine behaviour with a fake model, report, CLI selection."""
+import hashlib
 import json
 import os
 import re
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
@@ -10,8 +12,9 @@ from failattr.blackbox_command import select_runs
 from failattr.config import BlackboxConfig, load_dotenv
 from failattr.decisions import Decision, check_decisions
 from failattr.engines import get_engine
-from failattr.engines.blackbox import Completion
-from failattr.engines.blackbox_prompt import build_user_message
+from failattr.engines.blackbox import Completion, estimate_cost
+from failattr.engines.blackbox_fix import FIX_PROMPT
+from failattr.engines.blackbox_prompt import build_user_message, trace_text
 from failattr.loaders import whowhen
 from failattr.pipeline import attribute_runs
 from failattr.report import build_report
@@ -39,13 +42,24 @@ GOOD_RESPONSE = {
 }
 
 
+GOOD_FIX = {"fix_in": "model", "why": "It had the page and still clicked away.", "change": "Add a check."}
+
+
 class FakeModel:
-    def __init__(self, response, stop_reason="end_turn"):
+    """Answers the verdict call with `response` and the where-to-fix call with `fix`."""
+
+    def __init__(self, response, stop_reason="end_turn", fix=GOOD_FIX):
         self.text = response if isinstance(response, str) else json.dumps(response)
+        self.fix_text = fix if isinstance(fix, str) else json.dumps(fix)
         self.stop_reason = stop_reason
-        self.prompts = []
+        self.prompts = []       # verdict calls
+        self.fix_prompts = []   # where-to-fix calls
 
     def __call__(self, system, user, schema):
+        if system == FIX_PROMPT:
+            self.fix_prompts.append(user)
+            return Completion(text=self.fix_text, stop_reason="end_turn", model="test-model",
+                              usage={"input_tokens": 500, "output_tokens": 50})
         self.prompts.append(user)
         return Completion(text=self.text, stop_reason=self.stop_reason, model="test-model",
                           usage={"input_tokens": 1000, "output_tokens": 200})
@@ -56,8 +70,8 @@ def hand_run(ww_root):
     return next(r for r in whowhen.load(ww_root) if r.id == "hand/1")
 
 
-def make_engine(tmp_path, model):
-    return get_engine("blackbox", complete=model, config=FAKE_CONFIG, cache_dir=str(tmp_path / "cache"))
+def make_engine(tmp_path, model, config=FAKE_CONFIG):
+    return get_engine("blackbox", complete=model, config=config, cache_dir=str(tmp_path / "cache"))
 
 
 # ---- decision checks ----------------------------------------------------------
@@ -172,6 +186,72 @@ def test_prefetch_results_are_reused_by_the_pipeline(tmp_path, ww_root):
     assert len(model.prompts) == 1 and atts[0].top.step == 3
 
 
+# ---- where to fix ---------------------------------------------------------------------
+
+def test_fix_is_added_after_the_verdict_and_cached(tmp_path, hand_run):
+    model = FakeModel(GOOD_RESPONSE)
+    att = make_engine(tmp_path, model).attribute(hand_run)
+    assert att.meta["fix"] == GOOD_FIX
+    assert att.meta["usage"] == {"input_tokens": 1500, "output_tokens": 250}   # both calls count
+    assert len(model.prompts) == 1 and len(model.fix_prompts) == 1
+    assert '"id": "d3.1"' in model.fix_prompts[0] and "wrong page" in model.fix_prompts[0]
+    assert model.fix_prompts[0].startswith(trace_text(hand_run))
+    make_engine(tmp_path, model).attribute(hand_run)
+    assert len(model.prompts) == 1 and len(model.fix_prompts) == 1          # both served from disk
+
+
+@pytest.mark.parametrize("fix", ["not json", {"fix_in": "hardware", "why": "", "change": ""}])
+def test_a_failed_fix_keeps_the_verdict_and_is_not_cached(tmp_path, hand_run, fix):
+    model = FakeModel(GOOD_RESPONSE, fix=fix)
+    att = make_engine(tmp_path, model).attribute(hand_run)
+    assert att.top.step == 3 and "fix" not in att.meta and "where-to-fix" in att.meta["fix_error"]
+    make_engine(tmp_path, model).attribute(hand_run)
+    assert len(model.fix_prompts) == 2                                      # retried by the next command
+
+
+def test_no_fix_without_a_verified_culprit_or_when_turned_off(tmp_path, hand_run):
+    response = json.loads(json.dumps(GOOD_RESPONSE))
+    response["decisions"] = [response["decisions"][2]]                       # only the rejected one
+    response["verdict"] = {"culprit": "d3.2", "ranked": [], "summary": ""}
+    model = FakeModel(response)
+    assert "fix" not in make_engine(tmp_path, model).attribute(hand_run).meta
+    model = FakeModel(GOOD_RESPONSE)
+    make_engine(tmp_path / "off", model, replace(FAKE_CONFIG, find_fix=False)).attribute(hand_run)
+    assert model.fix_prompts == []
+
+
+# sha256 of build_user_message(hand/1) at commit 4719858, which produced the published scores.
+VERDICT_MESSAGE_SHA256 = "4bddb4c7ffa26933e7dd4e959b8792ffbb73676f4a49c23bb2ac82d6a924a749"
+
+
+def test_verdict_prompt_is_unchanged_so_cached_verdicts_stay_valid(hand_run):
+    assert hashlib.sha256(build_user_message(hand_run).encode()).hexdigest() == VERDICT_MESSAGE_SHA256
+
+
+def test_prefetch_adds_the_fix_to_a_cached_verdict(tmp_path, hand_run, capsys):
+    old = FakeModel(GOOD_RESPONSE)
+    make_engine(tmp_path, old, replace(FAKE_CONFIG, find_fix=False)).attribute(hand_run)   # verdict only
+    model = FakeModel(GOOD_RESPONSE, fix="not json")
+    assert make_engine(tmp_path, model).prefetch([hand_run]) == []
+    assert model.prompts == [] and len(model.fix_prompts) == 1                # verdict from disk, one fix call
+    assert "ok, where-to-fix failed" in capsys.readouterr().err
+
+
+def test_a_fix_call_that_raises_keeps_the_verdict(tmp_path, hand_run):
+    def network_down_for_fixes(system, user, schema):
+        if system == FIX_PROMPT:
+            raise ConnectionError("network down")
+        return FakeModel(GOOD_RESPONSE)(system, user, schema)
+    att = make_engine(tmp_path, network_down_for_fixes).attribute(hand_run)
+    assert att.top.step == 3 and "ConnectionError" in att.meta["fix_error"]
+    assert att.meta["usage"] == {"input_tokens": 1000, "output_tokens": 200}  # only the verdict was paid
+
+
+def test_cost_estimate_counts_the_fix_call(hand_run):
+    with_fix, without = estimate_cost([hand_run], "test-model"), estimate_cost([hand_run], "test-model", with_fix=False)
+    assert with_fix["input_tokens"] > without["input_tokens"] and with_fix["output_tokens"] > without["output_tokens"]
+
+
 def test_engine_without_credentials_explains_how_to_fix(tmp_path):
     with pytest.raises(RuntimeError, match="ANTHROPIC_API_KEY"):
         get_engine("blackbox", config=FAKE_CONFIG, cache_dir=str(tmp_path))
@@ -199,6 +279,7 @@ def test_report_embeds_data_safely(tmp_path, ww_root):
     run = data["runs"][0]
     assert run["id"] == "hand/1" and run["match"] == {"agent": True, "step": True}
     assert data["summary"]["decisions"] == 2 and data["summary"]["rejected"] == 1
+    assert run["fix"]["fix_in"] == "model" and data["summary"]["fix_counts"] == {"model": 1}
 
 
 def test_report_shows_redacted_text(tmp_path, ww_root):

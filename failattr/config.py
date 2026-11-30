@@ -29,6 +29,7 @@ class BlackboxConfig:
     use_fallbacks: bool
     cache_dir: str
     has_credentials: bool
+    find_fix: bool = True   # the "where to fix" call after the verdict; `blackbox --no-fix` turns it off
 
 
 def load_dotenv(path: str | Path = DOTENV_FILE) -> None:

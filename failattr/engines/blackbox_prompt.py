@@ -134,10 +134,22 @@ FRAMEWORKS = {
                             "FileSurfer, Assistant, ComputerTerminal)",
     "whowhen/Algorithm-Generated": "AG2 CaptainAgent group chat (named experts and a "
                                    "Computer_terminal that runs code); traces stop at 10 steps",
+    # thinking pilot (tools/pilot): the same runs with and without the agents' thought summaries
+    "pilot/gemini-team": "Gemini agent team (Orchestrator with a plan and progress ledgers; Researcher "
+                         "with Google Search; Coder with code execution)",
+    "pilot/gemini-team+thoughts": "Gemini agent team (Orchestrator with a plan and progress ledgers; "
+                                  "Researcher with Google Search; Coder with code execution). Each step "
+                                  "begins with the agent's private thought summary, which the other agents "
+                                  "never saw, followed by its message. Decisions may be quoted from either",
 }
 
 
 def build_user_message(run: Run) -> str:
+    return trace_text(run) + "\n\nList the decisions and give the verdict."
+
+
+def trace_text(run: Run) -> str:
+    """Framework, task, failure signal and the tagged trajectory: what every Black Box call reads."""
     framework = FRAMEWORKS.get(run.source, "unknown")
     expected = run.ground_truth or "not available"
     lines = [
@@ -149,7 +161,6 @@ def build_user_message(run: Run) -> str:
     for s in run.steps:
         lines.append(f'<step id="{s.id}" agent="{s.agent}" type="{s.type}" role="{s.role}">\n'
                      f"{s.content}\n</step>")
-    lines.append("List the decisions and give the verdict.")
     return "\n\n".join(lines)
 
 

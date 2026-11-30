@@ -216,8 +216,8 @@ def fill_title_field(slide, label_start, value):
 # ---- slides ------------------------------------------------------------------
 
 def slide_title(s):
-    fill_title_field(s, "Team Name", "[Your team name]")
-    fill_title_field(s, "Team Leader Name", "[Team leader’s name]")
+    fill_title_field(s, "Team Name", "hola")
+    fill_title_field(s, "Team Leader Name", "Manan Singal")
     fill_title_field(s, "Problem Statement", "Frontier 01 · Applied AI & Agentic Intelligence")
     text(s, 0.48, 5.05, 9.0, 0.3, [{"runs": [("Prototype: ", {"bold": True, "color": RED}),
                                              ("Agent Black Box, a flight recorder that finds the decision that broke an AI agent team", {})],
@@ -228,12 +228,12 @@ def slide_brief(s):
     set_heading(s, "Brief about the prototype")
     text(s, 0.35, 1.25, 5.55, 3.95, [
         {"text": "Agent Black Box is a flight recorder for AI agent teams.", "size": 17, "bold": True, "after": 10},
-        {"text": "When a team of AI agents fails, it reads the run’s trace, lists every decision the agents made, "
-                 "including the silent ones they never stated as a choice, and names the decision that most likely "
-                 "broke the run.", "size": 13, "color": MUTED, "after": 8},
-        {"text": "Every claim carries a word-for-word quote from the trace, and plain code checks each quote. "
-                 "A decision whose evidence isn’t there is shown as rejected, so the verdict can be verified "
-                 "instead of trusted.", "size": 13, "color": MUTED, "after": 8},
+        {"text": "When a team of AI agents fails, it goes one layer deeper than existing tools: not just which agent "
+                 "or step, but the decision that broke the run, including silent ones never stated as a choice.",
+         "size": 13, "color": MUTED, "after": 8},
+        {"text": "Then it says where the fix belongs: the pipeline, the prompt or the model, with one change to try "
+                 "first. Every claim quotes the trace word for word, and code checks each quote.",
+         "size": 13, "color": MUTED, "after": 8},
         {"text": "Built and measured on Who&When (ICML 2025): 184 real failed runs from two agent frameworks, "
                  "each with the decisive mistake labelled by human experts.", "size": 13, "color": MUTED},
     ], "Brief text")
@@ -250,18 +250,18 @@ def slide_brief(s):
 def slide_opportunity(s):
     set_heading(s, "Opportunity: differentiation, solution and USP")
     columns = [
-        ("01 · HOW IT’S DIFFERENT", "Decisions, not just steps", [
-            "Existing methods and tools name a step or an agent, with an explanation nothing checks.",
-            "We extract every decision, including implicit ones: 60% of culprits were never stated as a choice.",
+        ("01 · HOW IT’S DIFFERENT", "One layer deeper", [
+            "Published methods and tools stop at which agent and which step, with an explanation nothing checks.",
+            "We name the decision inside the step, including implicit ones: 60% of culprits were never stated as a choice.",
             "Observability platforms such as Arize Phoenix store and show traces; their assistants answer in unchecked prose."]),
-        ("02 · HOW IT SOLVES IT", "From hours of reading to one page", [
+        ("02 · HOW IT SOLVES IT", "From hours of reading to a next action", [
             "Today a developer reads a 40,000-character trace by hand to find what went wrong.",
-            "The Black Box returns the culprit decision, ranked suspects, the alternatives the agent ignored, and the exact evidence.",
-            "One model call per failed run; results are cached, so re-runs cost nothing."]),
-        ("03 · USP", "No evidence, no claim", [
-            "Every claim quotes the trace word for word, and code checks it: 98% pass, failures shown as rejected.",
-            "A record a developer can act on and an auditor can check.",
-            "An open decision format that works on any logged trace."]),
+            "The Black Box returns the culprit decision, ranked suspects, the exact evidence, and where to fix it.",
+            "Two model calls per failed run; results are cached, so re-runs cost nothing."]),
+        ("03 · USP", "Which decision broke it, and where to fix it", [
+            "Every agent debugger tells you where it failed. The Black Box tells you which decision broke it.",
+            "And whether to fix your pipeline, your prompt or your model, with one change to try first.",
+            "Every claim is checked against the trace in code, so the verdict can be verified, not just trusted."]),
     ]
     for i, (label, title, points) in enumerate(columns):
         x = 0.35 + i * 3.16
@@ -275,12 +275,12 @@ def slide_opportunity(s):
 def slide_features(s):
     set_heading(s, "List of features offered by the solution")
     features = [
-        ("Decision extraction", "Every decision, with agent, step and kind (plan, delegate, act, interpret, assume, accept, verify, answer, stop). Implicit ones list the alternatives the agent had."),
-        ("Culprit and ranked suspects", "Up to five decisions, most likely first, each with a confidence and a one-line reason it led to the failure."),
-        ("Evidence checks in code", "A decision is kept only if its quote is in that step word for word, the agent matches, and what it relies on came earlier."),
-        ("Offline report", "One self-contained HTML page: scoreboard, searchable runs, the verdict, and the trace with each piece of evidence highlighted."),
-        ("Benchmark harness", "Scores any engine against human labels, four simple rules and a plain-AI-judge control, on exactly the same runs."),
-        ("Safe by default", "Keys and emails redacted, the answer key never shown to the model, one failed run never sinks a batch, responses cached."),
+        ("The decision that broke it", "One layer below agent and step: the exact choice that caused the failure, ranked with up to four other suspects, each with a confidence and a reason."),
+        ("Where to fix it", "Pipeline, prompt or model, with one concrete change to try first. On 184 benchmark failures: 84% model, 15% pipeline, 1% prompt."),
+        ("Silent decisions surfaced", "Results accepted unchecked, facts assumed, work stopped early: implicit choices, listed with the alternatives the agent had."),
+        ("Code-checked evidence", "A decision is kept only if its quote is in that step word for word, the agent matches, and what it relies on came earlier."),
+        ("Offline incident report", "One self-contained HTML page: scoreboard, searchable runs, the verdict, where to fix, and the trace with evidence highlighted."),
+        ("Benchmarked and safe", "Scored against human labels, simple rules and a same-model AI judge. Keys and emails redacted; the answer key never reaches the model."),
     ]
     for i, (title, body) in enumerate(features):
         col, row = i % 3, i // 3
@@ -299,9 +299,9 @@ def slide_flow(s):
     steps = [
         ("Agent team fails", "A run ends wrong. Inputs: the trace and the failure signal (wrong answer, failing test, user correction)."),
         ("Ingest and triage", "The trace is converted to one format, infrastructure failures are flagged, keys and emails are redacted."),
-        ("Black Box analysis", "One Gemini 3.5 Flash call lists every decision and names the culprit."),
+        ("Black Box analysis", "A Gemini 3.5 Flash call lists every decision and names the culprit decision."),
         ("Evidence checks", "Code keeps a decision only if its quote is in the trace word for word; the rest are shown as rejected."),
-        ("Review and fix", "The developer opens the report, checks the evidence, and fixes the culprit decision."),
+        ("Where to fix", "A second call says pipeline, prompt or model, with one change to try. The developer fixes that."),
     ]
     width, gap, top, height = 1.62, 0.3, 1.6, 2.15
     for i, (title, body) in enumerate(steps):
@@ -350,7 +350,7 @@ def slide_architecture(s):
     row_a = [(0.35, 1.55, "Trace sources", "Who&When logs today; OpenTelemetry next"),
              (2.2, 1.3, "Loader", "One Run / Step format, links between steps"),
              (3.8, 1.4, "Triage + redact", "Infra failures flagged; keys, emails removed"),
-             (5.5, 1.9, "Black Box engine", "Prompt + JSON schema, disk cache, parallel calls")]
+             (5.5, 1.9, "Black Box engine", "Verdict call, then where-to-fix call; JSON schema, disk cache")]
     for i, (x, w, title, body) in enumerate(row_a):
         arch_box(s, x, top, w, h, title, body, f"Arch {title}", highlight=title == "Black Box engine")
         if i:
@@ -359,7 +359,7 @@ def slide_architecture(s):
     arch_box(s, 7.7, top, 1.95, h, "Gemini 3.5 Flash", "Vertex AI, thinking on; Claude swappable", "Arch model")
     arrow(s, 7.43, top + h / 2, 7.67, top + h / 2, "Arch model link", dashed=True, both=True)
     row_b = [(5.5, 1.9, "Evidence checks", "Quote verbatim, right agent, links point back"),
-             (3.8, 1.4, "Attribution", "Culprit, suspects, rejected decisions"),
+             (3.8, 1.4, "Attribution", "Culprit, suspects, where to fix"),
              (2.2, 1.3, "Evaluate", "Vs human labels, 4 rules, control"),
              (0.35, 1.55, "Report", "One offline HTML page with evidence highlighted")]
     for i, (x, w, title, body) in enumerate(row_b):
@@ -378,11 +378,11 @@ def slide_tech(s):
     set_heading(s, "Technologies used in the solution")
     items = [
         ("Python 3, standard library only", "The whole pipeline; nothing to install for the core"),
-        ("Gemini 3.5 Flash on Vertex AI", "Decision extraction and verdict, thinking on"),
+        ("Gemini 3.5 Flash on Vertex AI", "Decisions, verdict and where to fix, thinking on"),
         ("JSON Schema structured output", "The model’s reply is validated at the boundary"),
         ("Claude (Anthropic API)", "Optional second provider, chosen by configuration"),
         ("HTML + vanilla JavaScript", "Single-file report that works offline"),
-        ("pytest", "40 automated tests, including the evidence checks"),
+        ("pytest", "48 automated tests, including the evidence checks"),
         ("Who&When benchmark (ICML 2025)", "184 failed runs with human-labelled mistakes"),
         ("OpenTelemetry / OpenInference", "Trace capture; tested by sending runs to Arize Phoenix"),
     ]
@@ -397,8 +397,8 @@ def slide_tech(s):
 
 def slide_cost(s):
     set_heading(s, "Estimated implementation cost")
-    stats = [("~11.3k", "input tokens per analysed run"),
-             ("~12.3k", "output tokens per run, including the model’s thinking"),
+    stats = [("~21.2k", "input tokens per analysed run, both calls"),
+             ("~13.8k", "output tokens per run, including the model’s thinking"),
              ("$0", "infrastructure: runs on a laptop; responses are cached")]
     for i, (number, label) in enumerate(stats):
         x = 0.35 + i * 3.16
@@ -407,13 +407,13 @@ def slide_cost(s):
         text(s, x + 0.2, 1.92, 2.62, 0.56, [{"text": label, "size": 11, "color": MUTED}], f"Cost label {i + 1}")
     table(s, 0.35, 2.78, 5.6, [
         ["Scenario", "Runs", "Model cost (illustrative)"],
-        ["Full benchmark, measured tokens", "184", "≈ $8"],
-        ["A team’s failures, per month", "10,000", "≈ $425"],
-        ["One failed run", "1", "≈ $0.04"],
+        ["Full benchmark, measured tokens", "184", "≈ $10"],
+        ["A team’s failures, per month", "10,000", "≈ $520"],
+        ["One failed run", "1", "≈ $0.05"],
     ], [2.75, 0.95, 1.9], "Cost table", row_h=0.4, size=11)
     text(s, 6.2, 2.78, 3.45, 2.45, [
         {"text": "How this was estimated", "size": 12, "bold": True, "after": 4},
-        {"text": "Measured on all 184 runs: 2.08M input and 2.26M output tokens.", "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
+        {"text": "Measured on all 184 runs, verdict and where-to-fix calls: 3.91M input and 2.53M output tokens.", "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "Prices assumed at $0.50 / $3.00 per million input / output tokens; Gemini 3.5 Flash pricing is not yet confirmed.",
          "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "Hosted service (roadmap): priced per analysed failure on top of model cost, plus team seats.",
@@ -427,8 +427,8 @@ def slide_snapshots(s, overview, verdict):
     text(s, 0.35, 4.12, 4.55, 0.5, [{"text": "Report overview: totals, the scoreboard against simple rules, and the searchable list of 184 runs",
                                      "size": 10, "italic": True, "color": MUTED}], "Overview caption")
     picture(s, verdict, 5.1, 1.22, 4.55, "Verdict screenshot")
-    text(s, 5.1, 3.4, 4.55, 0.7, [{"text": "One run’s verdict: the culprit decision, its verified quote, the reasoning, other suspects, "
-                                            "and the human label for comparison", "size": 10, "italic": True, "color": MUTED}], "Verdict caption")
+    text(s, 5.1, 3.4, 4.55, 0.7, [{"text": "One run’s verdict: the culprit decision, its verified quote, the reasoning, "
+                                            "and where to fix it (here: the model, with a verification step to try)", "size": 10, "italic": True, "color": MUTED}], "Verdict caption")
 
 
 def slide_benchmark(s):
@@ -479,14 +479,14 @@ def slide_benchmark(s):
         ["Right step", "38.6%", "41.3%", "13.6%"],
         ["Step in top 3", "55.4%", "48.4%", "44.0%"],
         ["Within ±3 steps", "67.4%", "71.7%", "51.1%"],
-        ["Output tokens", "2.3M", "0.8M", "none"],
+        ["Output tokens", "2.5M", "0.8M", "none"],
     ], [1.35, 1.0, 1.0, 1.0], "Benchmark table", row_h=0.32, size=10.5, accent_col=1)
     text(s, 5.3, 3.3, 4.35, 1.95, [
         {"text": "What the numbers say", "size": 12, "bold": True, "after": 4},
         {"text": "Three times better than any simple rule at naming the exact step.", "size": 10.5, "color": MUTED, "bullet": True, "after": 3},
         {"text": "On accuracy it matches a plain AI judge on the same model (difference not significant, p = 0.50); it ranks suspects better (top 3: 55.4% vs 48.4%).",
          "size": 10.5, "color": MUTED, "bullet": True, "after": 3},
-        {"text": "Its edge is the record: 98% of claims carry a quote verified by code; the judge’s carry none.",
+        {"text": "Its edge is depth: the decision, where to fix it (28 pipeline, 2 prompt, 154 model), and quotes verified by code (98%); the judge gives a step only.",
          "size": 10.5, "color": MUTED, "bullet": True},
     ], "Benchmark notes")
 
@@ -494,8 +494,8 @@ def slide_benchmark(s):
 def slide_future(s):
     set_heading(s, "Additional details / future development")
     phases = [
-        ("NOW · DEC 2026", "Prototype", "Decision spec, verified evidence, benchmark, offline report", "Gate met: beats every simple rule"),
-        ("2027", "Capture and pilots", "OpenTelemetry adapters; pilots where developers confirm or correct verdicts", "Gate: pilots confirm most verdicts"),
+        ("NOW · DEC 2026", "Prototype", "Decision-level verdicts, where to fix, verified evidence, benchmark, report", "Gate met: beats every simple rule"),
+        ("2027", "Capture and pilots", "OpenTelemetry adapters that also log system prompts; pilots where developers confirm verdicts", "Gate: pilots confirm most verdicts"),
         ("2028–2029", "Replay and learn", "Re-run a failed task with the suspect decision changed; lessons from findings", "Gate: replays confirm the culprits"),
         ("2030–2036", "Standard record", "Decision-level blame as an audit-ready record for public and regulated systems", "Goal: a standard decision record"),
     ]
@@ -522,7 +522,7 @@ def slide_future(s):
 def slide_links(s):
     set_heading(s, "GitHub & demo video URL")
     rows = [("GitHub repository", REPO_URL, REPO_URL),
-            ("Demo video", "[Add the demo video URL]", None),
+            ("Demo video", "Video to follow. Live demo now: the report link below", None),
             ("Live report, all 184 runs", REPORT_URL, REPORT_URL),
             ("Pitch deck", DECK_URL, DECK_URL)]
     for i, (label, value, link) in enumerate(rows):
@@ -552,7 +552,7 @@ def slide_comparison(s):
         ["12 runs, same input", "Black Box", "Plain judge", "Phoenix PXI"],
         ["Right step", "7 / 12", "7 / 12", "5 / 12"],
         ["Long runs right", "2 / 3", "2 / 3", "0 / 3"],
-        ["Model calls per run", "1", "1", "~11 (median)"],
+        ["Model calls per run", "2", "1", "~11 (median)"],
         ["Evidence checked", "Yes", "No", "No"],
     ], [1.75, 0.95, 1.0, 1.05], "Comparison table", row_h=0.38, size=10, accent_col=1)
     text(s, 0.35, 3.62, 4.75, 1.6, [
@@ -565,11 +565,13 @@ def slide_comparison(s):
     card(s, 5.35, 1.2, 4.3, 3.95, "Limits card")
     text(s, 5.55, 1.32, 3.95, 3.8, [
         {"text": "Honest limits", "size": 12.5, "bold": True, "after": 5},
-        {"text": "On exact-step accuracy, a plain AI judge on the same model matches us (41.3% vs 38.6%, not significant). Our edge is the checked record, not accuracy.",
+        {"text": "On exact-step accuracy, a plain AI judge on the same model matches us (41.3% vs 38.6%, not significant). Our edge is going one layer deeper: the decision and where to fix it, not accuracy.",
          "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "Methods published in October 2026 score higher: BLADE 46.8%, DeFA 49–53%.", "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "Long runs are harder: 24.1% on Magentic-One against 45.2% on AG2.", "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "One benchmark, one model, one run each. Reading a trace is not proof: replay is on the roadmap.",
+         "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
+        {"text": "Where to fix has no human labels yet, so it isn’t scored. Prompt problems are rare (1%) because benchmark traces don’t log the developers’ prompts.",
          "size": 10.5, "color": MUTED, "bullet": True, "after": 4},
         {"text": "The worked example in the prompt comes from one benchmark run, so that run’s score is not independent.",
          "size": 10.5, "color": MUTED, "bullet": True},

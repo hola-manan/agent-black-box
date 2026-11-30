@@ -27,7 +27,7 @@ WHOWHEN_PATH="ext/whowhen/Who&When" pytest -q
 
 ## Agent Black Box (BUILD 2036 prototype)
 
-When an AI agent team fails, the Black Box lists every decision the agents made, names the one that most likely broke the run, and shows the exact words each claim rests on. Code checks every quote against the trace, and any decision whose quote isn't there is rejected and shown as rejected.
+When an AI agent team fails, the Black Box lists every decision the agents made, names the one that most likely broke the run, says where the fix belongs (the pipeline, the prompt or the model), and shows the exact words each claim rests on. Code checks every quote against the trace, and any decision whose quote isn't there is rejected and shown as rejected.
 
 By default it runs on Gemini (`gemini-3.5-flash`) through a Vertex AI express-mode key, with no extra packages. To use Claude instead, set `ANTHROPIC_API_KEY` and `BLACKBOX_PROVIDER=anthropic`, and `pip install anthropic`.
 
@@ -37,6 +37,7 @@ cp .env.example .env                      # then set expresskey=... in .env (nev
 python -m failattr blackbox --runs data/runs.jsonl --limit 20 --dry-run   # cost estimate, no API calls
 python -m failattr blackbox --runs data/runs.jsonl --limit 20             # analyse, score, write the report
 python -m failattr blackbox --runs data/runs.jsonl --ids hand/43,hand/6   # specific runs
+python -m failattr blackbox --runs data/runs.jsonl --no-fix               # verdicts only, skip the where-to-fix call
 python -m failattr report --runs data/runs.jsonl --pred out/blackbox/attributions.jsonl  # rebuild report, no API
 python -m failattr blackbox --runs data/runs.jsonl --engine llm_all_at_once --out out/judge  # control: plain judge, same model
 ```

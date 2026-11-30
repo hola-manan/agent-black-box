@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 from typing import Iterable, Optional
 
+from ..engines.blackbox_fix import FIX_PLACES
 from ..preprocess import NO_TRUNCATION, view
 from ..schema import Attribution, Run
 
@@ -51,6 +52,7 @@ def run_payload(run: Run, att: Attribution) -> dict:
         "decisions": meta.get("decisions", []),
         "rejected": meta.get("rejected", []),
         "verdict": meta.get("verdict"),
+        "fix": meta.get("fix"),
         "error": meta.get("error"),
         "triage": att.triage,
         "match": {"agent": bool(top and label and top.agent == label.agent),
@@ -61,6 +63,7 @@ def run_payload(run: Run, att: Attribution) -> dict:
 def summary(runs: list[dict], scores: dict[str, dict], cost_usd: Optional[float]) -> dict:
     decisions = [d for r in runs for d in r["decisions"]]
     rejected = sum(len(r["rejected"]) for r in runs)
+    fixes = [r["fix"]["fix_in"] for r in runs if r.get("fix")]
     # same denominator as evaluate(): a run that couldn't be analysed counts as a miss
     labelled = [r for r in runs if r["match"] is not None]
     return {
@@ -74,6 +77,7 @@ def summary(runs: list[dict], scores: dict[str, dict], cost_usd: Optional[float]
         "labelled": len(labelled),
         "scores": scores,
         "cost_usd": cost_usd,
+        "fix_counts": {place: fixes.count(place) for place in FIX_PLACES if place in fixes},
     }
 
 

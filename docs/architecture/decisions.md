@@ -23,3 +23,11 @@
 **Why.** Published Who&When results depend heavily on the model. The same all-at-once method ranges from 12.5% to 50.0% exact-step accuracy on the Algorithm-Generated runs across papers. Beating simple rules shows the engine works; only a same-model control shows whether decision extraction itself helps. Published numbers are in `docs/published-results.md`.
 
 **How.** The judge reuses `blackbox.make_client`, rejects any reply that didn't finish normally, caches the reply with its token usage, and records a failed call as a miss on that run instead of crashing the batch. The `blackbox` command writes to `out/<engine>/` by default, so the control never overwrites the Black Box's results.
+
+## 2026-11-30: Say where the fix belongs: pipeline, prompt or model
+
+**Decision.** After the verdict, the Black Box makes one more small call that classifies the culprit decision by where a developer should fix it: `pipeline`, `prompt`, `model` or `unclear`, with a reason from the trace and one change to try first. It appears in the report's verdict card and in `meta.fix`.
+
+**Why.** Naming the culprit tells a developer what went wrong; the expensive mistake is fixing the wrong layer (rewriting prompts for a broken handoff, buying a bigger model for a missing rule). This turns the verdict into a next action.
+
+**How.** A separate call (`engines/blackbox_fix.py`), so the main prompt, its cache and the published scores don't change. Skipped with `blackbox --no-fix`. Not scored: there are no human labels for it.

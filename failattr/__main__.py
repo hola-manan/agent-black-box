@@ -58,6 +58,7 @@ def main(argv=None) -> int:
     x.add_argument("--workers", type=int, default=8, help="parallel API calls")
     x.add_argument("--triage", default="annotate", choices=TRIAGE_MODES)
     x.add_argument("--dry-run", action="store_true", help="print the cost estimate and stop")
+    x.add_argument("--no-fix", action="store_true", help="skip the call that says where the fix belongs")
     x.add_argument("--engine", default="blackbox", choices=["blackbox", "llm_all_at_once"],
                    help="llm_all_at_once = the plain judge on the same model and input, as a control")
 

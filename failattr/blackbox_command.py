@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 from .config import blackbox_config
@@ -23,9 +24,9 @@ def run_blackbox(args) -> int:
     if not runs:
         print("no failed runs match the selection", file=sys.stderr)
         return 1
-    engine_config = blackbox_config()
+    engine_config = replace(blackbox_config(), find_fix=not args.no_fix)
     if args.engine == "blackbox":   # the estimate models the Black Box's prompt and output size
-        estimate = estimate_cost(runs, engine_config.model)
+        estimate = estimate_cost(runs, engine_config.model, with_fix=engine_config.find_fix)
         print(f"{estimate['runs']} runs, about {estimate['input_tokens']:,} input and "
               f"{estimate['output_tokens']:,} output tokens"
               + (f", roughly ${estimate['usd']:.2f} with {engine_config.model}" if estimate["usd"] is not None else ""))
@@ -34,7 +35,10 @@ def run_blackbox(args) -> int:
     if args.dry_run:
         return 0
 
-    engine = get_engine(args.engine)
+    if args.engine == "blackbox":
+        engine = get_engine(args.engine, config=engine_config)
+    else:
+        engine = get_engine(args.engine)
     errors = engine.prefetch([view(r, NO_TRUNCATION) for r in runs], workers=args.workers)
     for run_id, error in errors:
         print(f"[{args.engine}] {run_id} failed: {error}", file=sys.stderr)

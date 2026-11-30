@@ -107,6 +107,9 @@ tr.ours .bar > i { background: var(--accent-fill); }
 .kind { font: 500 0.72rem/1 var(--font-mono); padding: 0.28rem 0.45rem; border-radius: 3px; background: var(--sunken); color: var(--fg); }
 .implicit { font: 500 0.72rem/1 var(--font-mono); padding: 0.24rem 0.45rem; border-radius: 3px; border: 1px dashed var(--muted); color: var(--muted); }
 .culprit-tag { font: 600 0.72rem/1 var(--font-mono); padding: 0.3rem 0.5rem; border-radius: 3px; background: var(--accent-fill); color: var(--on-accent); }
+.fix { display: grid; gap: 0.4rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
+.fix .headline { display: flex; flex-wrap: wrap; gap: 0.45rem 0.6rem; align-items: baseline; }
+.fix-tag { font: 600 0.72rem/1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; padding: 0.3rem 0.5rem; border-radius: 3px; border: 1px solid var(--accent); color: var(--accent); }
 .rank-tag { font: 500 0.72rem/1 var(--font-mono); padding: 0.28rem 0.45rem; border-radius: 3px; border: 1px solid var(--accent); color: var(--accent); }
 
 .decisions { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -224,6 +227,9 @@ details.rejected ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.84r
       ["Evidence verified", pct(kept, total), "quotes found word for word in the trace"],
       ["Culprit matches label", pct(s.step_hits, s.labelled), "exact step, vs human labels (" + s.step_hits + "/" + s.labelled + ")"]
     ];
+    var fixes = s.fix_counts || {}, fixTotal = Object.keys(fixes).reduce(function (n, k) { return n + fixes[k]; }, 0);
+    if (fixTotal) tiles.push(["Where to fix", ["pipeline", "prompt", "model"].map(function (k) { return String(fixes[k] || 0); }).join(" · "),
+      "pipeline · prompt · model" + (fixes.unclear ? " (" + fixes.unclear + " unclear)" : "")]);
     if (s.cost_usd != null) tiles.push(["Analysis cost", "$" + s.cost_usd.toFixed(2), "$" + (s.cost_usd / Math.max(1, s.runs)).toFixed(3) + " per run"]);
     var box = document.getElementById("tiles");
     tiles.forEach(function (t) {
@@ -283,6 +289,15 @@ details.rejected ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.84r
         el("span", {}, ["Decisions: ", el("b", { text: String(r.decisions.length) })]),
         r.triage ? el("span", {}, ["Infrastructure signal: ", el("b", { text: r.triage })]) : null])]);
   }
+  var FIX_LABELS = { pipeline: "Fix the pipeline", prompt: "Fix the prompt", model: "Fix the model", unclear: "Unclear where to fix" };
+  function renderFix(f) {
+    if (!f) return null;
+    return el("div", { class: "fix" }, [
+      el("div", { class: "headline" }, [el("span", { class: "eyebrow", text: "Where to fix" }), el("span", { class: "fix-tag", text: f.fix_in }),
+        el("strong", { text: FIX_LABELS[f.fix_in] || f.fix_in })]),
+      f.why ? el("p", { style: "margin:0", text: f.why }) : null,
+      f.change ? el("p", { class: "note", text: "Try first: " + f.change }) : null]);
+  }
   function renderVerdict(r) {
     if (r.error) return el("div", { class: "card error" }, [el("strong", { text: "This run could not be analysed." }), el("p", { class: "note", text: r.error })]);
     var v = r.verdict || {}, d = v.culprit ? decisionById(r, v.culprit) : null;
@@ -306,6 +321,7 @@ details.rejected ul { margin: 0.5rem 0 0; padding-left: 1.2rem; font-size: 0.84r
       why ? el("p", { style: "margin:0", text: why }) : null,
       v.summary ? el("p", { class: "note", text: v.summary }) : null,
       v.culprit_fallback ? el("p", { class: "note", text: "The model's own pick failed the evidence check, so its highest-ranked verified decision is shown." }) : null,
+      renderFix(r.fix),
       others.length ? el("div", {}, [el("span", { class: "eyebrow", text: "Other suspects" }), el("ol", { class: "ranked", start: "2" }, others.map(function (x) {
         var od = decisionById(r, x.decision);
         return el("li", {}, [el("button", { type: "button", text: x.decision, onclick: function () { jumpTo(r, x.decision); } }), " " + (od ? od.agent + ", step " + od.step + ": " : "") + (x.why || "")]);
