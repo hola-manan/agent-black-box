@@ -31,6 +31,7 @@ HEAD_FONT = "Poppins Medium"
 
 REPORT_URL = "https://claude.ai/artifact/PoV6qGPdfnLScmEbnNPBAe"
 DECK_URL = "https://claude.ai/artifact/31itxiGE9dLezMsZ6dc3kH"
+REPO_URL = "https://github.com/hola-manan/agent-black-box"
 
 
 # ---- primitives ------------------------------------------------------------
@@ -520,7 +521,7 @@ def slide_future(s):
 
 def slide_links(s):
     set_heading(s, "GitHub & demo video URL")
-    rows = [("GitHub repository", "[Add the repository URL]", None),
+    rows = [("GitHub repository", REPO_URL, REPO_URL),
             ("Demo video", "[Add the demo video URL]", None),
             ("Live report, all 184 runs", REPORT_URL, REPORT_URL),
             ("Pitch deck", DECK_URL, DECK_URL)]
@@ -533,6 +534,7 @@ def slide_links(s):
             box.text_frame.paragraphs[0].runs[0].hyperlink.address = link
     card(s, 0.35, 3.65, 9.3, 1.58, "Run it card", fill=INK)
     code = [
+        "git clone https://github.com/hola-manan/agent-black-box && cd agent-black-box",
         "git clone https://github.com/ag2ai/Agents_Failure_Attribution ext/whowhen",
         "python -m failattr ingest --whowhen \"ext/whowhen/Who&When\" --out data/runs.jsonl",
         "python -m failattr blackbox --runs data/runs.jsonl --limit 20        # analyse, score, report",
